@@ -4,12 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Chat dos Amigos</title>
+  <script src="https://unpkg.com"></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: #121214; color: #e1e1e6; display: flex; justify-content: center; align-items: center; height: 100vh; }
     .chat-box { width: 100%; max-width: 500px; height: 95vh; background: #202024; border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
     .header { background: #29292e; padding: 15px 20px; font-weight: bold; font-size: 1.1rem; border-bottom: 1px solid #323238; display: flex; justify-content: space-between; align-items: center; }
-    .status { font-size: 0.8rem; color: #04d361; }
+    .status { font-size: 0.8rem; color: #fba94c; }
     #mensagens { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
     .msg { background: #29292e; padding: 10px 14px; border-radius: 8px; max-width: 80%; align-self: flex-start; word-wrap: break-word; }
     .msg.minha { background: #8257e5; color: white; align-self: flex-end; }
@@ -29,7 +30,7 @@
   <div class="chat-box">
     <div class="header">
       <span>Chat dos Amigos</span>
-      <span class="status" id="status">● Online</span>
+      <span class="status" id="status">● Conectando...</span>
     </div>
     
     <div id="mensagens"></div>
@@ -42,7 +43,7 @@
   </div>
 
   <script>
-    const SALA = "chat-amigos-brasil-84729104";
+    const TOPICO = "konyma/chat-dos-amigos/sala1";
     const meuId = sessionStorage.getItem("chat_uid") || Math.random().toString(36).substring(2, 10);
     sessionStorage.setItem("chat_uid", meuId);
 
@@ -50,14 +51,10 @@
     const inputNome = document.getElementById("nome");
     const inputTexto = document.getElementById("texto");
     const statusEl = document.getElementById("status");
-    const msgsVistas = new Set();
 
     inputNome.value = localStorage.getItem("chat_apelido") || "";
 
-    function adicionarNaTela(idMsg, nome, texto, idRemetente) {
-      if (msgsVistas.has(idMsg)) return;
-      msgsVistas.add(idMsg);
-
+    function adicionarNaTela(nome, texto, idRemetente) {
       const div = document.createElement("div");
       div.className = "msg" + (idRemetente === meuId ? " minha" : "");
       
@@ -73,53 +70,54 @@
       caixa.scrollTop = caixa.scrollHeight;
     }
 
-    async function buscarMensagens() {
+    const client = mqtt.connect("wss://https://hivemq.com");
+
+    client.on("connect", () => {
+      statusEl.textContent = "● Online";
+      statusEl.style.color = "#04d361";
+      client.subscribe(TOPICO);
+    });
+
+    client.on("reconnect", () => {
+      statusEl.textContent = "● Reconectando...";
+      statusEl.style.color = "#fba94c";
+    });
+
+    client.on("error", () => {
+      statusEl.textContent = "● Erro de rede";
+      statusEl.style.color = "#f75a68";
+    });
+
+    client.on("message", (topic, message) => {
       try {
-        const res = await fetch(`https://ntfy.sh{SALA}/json?poll=1&since=10m`);
-        const textoBruto = await res.text();
-        
-        statusEl.textContent = "● Online";
-        statusEl.style.color = "#04d361";
-
-        const linhas = textoBruto.trim().split("\n");
-        for (const linha of linhas) {
-          if (!linha) continue;
-          const dados = JSON.parse(linha);
-          if (dados.event === "message") {
-            const pacote = JSON.parse(dados.message);
-            adicionarNaTela(pacote.id, pacote.nome, pacote.texto, pacote.uid);
-          }
+        const pacote = JSON.parse(message.toString());
+        if (pacote.uid !== meuId) {
+          adicionarNaTela(pacote.nome, pacote.texto, pacote.uid);
         }
-      } catch (e) {
-        statusEl.textContent = "● Sem conexão";
-        statusEl.style.color = "#fba94c";
-      }
-    }
+      } catch (e) {}
+    });
 
-    async function enviar() {
+    function enviar() {
       const nome = inputNome.value.trim() || "Anônimo";
       const texto = inputTexto.value.trim();
-      if (!texto) return;
+      if (!texto || !client.connected) return;
 
       localStorage.setItem("chat_apelido", nome);
       inputTexto.value = "";
       inputTexto.focus();
 
-      const idMsg = Date.now() + "-" + Math.random().toString(36).substring(2, 6);
-      adicionarNaTela(idMsg, nome, texto, meuId);
+      adicionarNaTela(nome, texto, meuId);
 
-      await fetch(`https://ntfy.sh{SALA}`, {
-        method: "POST",
-        body: JSON.stringify({ id: idMsg, uid: meuId, nome: nome, texto: texto })
-      });
+      client.publish(TOPICO, JSON.stringify({
+        uid: meuId,
+        nome: nome,
+        texto: texto
+      }));
     }
 
     inputTexto.addEventListener("keydown", (e) => {
       if (e.key === "Enter") enviar();
     });
-
-    buscarMensagens();
-    setInterval(buscarMensagens, 1500);
   </script>
 </body>
 </html>

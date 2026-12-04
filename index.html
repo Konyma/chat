@@ -4,22 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Chat dos Amigos</title>
-  <script src="https://cloudflare.com"></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: #121214; color: #e1e1e6; display: flex; justify-content: center; align-items: center; height: 100vh; }
     .chat-box { width: 100%; max-width: 500px; height: 95vh; background: #202024; border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
     .header { background: #29292e; padding: 15px 20px; font-weight: bold; font-size: 1.1rem; border-bottom: 1px solid #323238; display: flex; justify-content: space-between; align-items: center; }
-    .header-right { display: flex; align-items: center; gap: 10px; }
-    .versao { background: #121214; color: #a8a8b3; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; border: 1px solid #323238; }
-    .status { font-size: 0.8rem; color: #fba94c; }
-    .conexao-bar { background: #18181b; padding: 10px 15px; display: flex; gap: 6px; border-bottom: 1px solid #323238; font-size: 0.85rem; align-items: center; }
-    .conexao-bar input { flex: 1; padding: 8px 10px; font-size: 0.85rem; min-width: 0; }
-    .conexao-bar button { padding: 8px 12px; font-size: 0.85rem; white-space: nowrap; }
+    .status { font-size: 0.8rem; color: #04d361; }
     #mensagens { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
     .msg { background: #29292e; padding: 10px 14px; border-radius: 8px; max-width: 80%; align-self: flex-start; word-wrap: break-word; }
     .msg.minha { background: #8257e5; color: white; align-self: flex-end; }
-    .msg.sistema { background: transparent; color: #a8a8b3; font-size: 0.8rem; align-self: center; text-align: center; }
     .msg .autor { font-size: 0.75rem; font-weight: bold; margin-bottom: 4px; color: #a8a8b3; display: block; }
     .msg.minha .autor { color: #e1e1e6; }
     .controles { padding: 12px; background: #29292e; display: flex; gap: 8px; border-top: 1px solid #323238; }
@@ -36,18 +29,9 @@
   <div class="chat-box">
     <div class="header">
       <span>Chat dos Amigos</span>
-      <div class="header-right">
-        <span class="status" id="status">● Conectando...</span>
-        <span class="versao">v0.55</span>
-      </div>
+      <span class="status" id="status">● Conectando...</span>
     </div>
 
-    <div class="conexao-bar">
-      <button onclick="copiarMeuCodigo()" id="btnCopiar">Seu código: ...</button>
-      <input type="text" id="codigoAmigo" placeholder="Colar código do amigo">
-      <button onclick="conectarAmigo()">Conectar</button>
-    </div>
-    
     <div id="mensagens"></div>
 
     <div class="controles">
@@ -58,93 +42,63 @@
   </div>
 
   <script>
+    const SALA = "chat-amigos-brasil-84729104";
+    const URL_SALA = `https://ntfy.sh/${SALA}`;
+
+    const meuId = sessionStorage.getItem("chat_uid") || Math.random().toString(36).substring(2, 10);
+    sessionStorage.setItem("chat_uid", meuId);
+
     const caixa = document.getElementById("mensagens");
     const inputNome = document.getElementById("nome");
     const inputTexto = document.getElementById("texto");
     const statusEl = document.getElementById("status");
-    const btnCopiar = document.getElementById("btnCopiar");
+    const msgsVistas = new Set();
 
     inputNome.value = localStorage.getItem("chat_apelido") || "";
 
-    const codigoCurto = Math.random().toString(36).substring(2, 7).toUpperCase();
-    btnCopiar.textContent = "Código: " + codigoCurto;
+    function adicionarNaTela(idMsg, nome, texto, idRemetente) {
+      if (msgsVistas.has(idMsg)) return;
+      msgsVistas.add(idMsg);
 
-    const peer = new Peer("konyma-chat-" + codigoCurto, {
-      host: "https://peerjs.com",
-      port: 443,
-      secure: true
-    });
-
-    const conexoes = [];
-
-    function aviso(texto) {
       const div = document.createElement("div");
-      div.className = "msg sistema";
-      div.textContent = texto;
-      caixa.appendChild(div);
-      caixa.scrollTop = caixa.scrollHeight;
-    }
+      div.className = "msg" + (idRemetente === meuId ? " minha" : "");
 
-    function adicionarNaTela(nome, texto, souEu) {
-      const div = document.createElement("div");
-      div.className = "msg" + (souEu ? " minha" : "");
-      
       const spanAutor = document.createElement("span");
       spanAutor.className = "autor";
       spanAutor.textContent = nome;
 
-      const textoNode = document.createTextNode(texto);
-
       div.appendChild(spanAutor);
-      div.appendChild(textoNode);
+      div.appendChild(document.createTextNode(texto));
       caixa.appendChild(div);
       caixa.scrollTop = caixa.scrollHeight;
     }
 
-    function configurarConexao(conn) {
-      conexoes.push(conn);
-      conn.on("open", () => {
-        aviso("Conectado! Podem conversar.");
-      });
-      conn.on("data", (dados) => {
-        adicionarNaTela(dados.nome, dados.texto, false);
-      });
-      conn.on("close", () => {
-        aviso("O amigo desconectou.");
-      });
+    function setStatus(online) {
+      statusEl.textContent = online ? "● Online" : "● Sem conexão";
+      statusEl.style.color = online ? "#04d361" : "#fba94c";
     }
 
-    peer.on("open", () => {
-      statusEl.textContent = "● Online";
-      statusEl.style.color = "#04d361";
-    });
+    // Conexão contínua (SSE): recebe as mensagens na hora, sem ficar
+    // fazendo requisição a cada 1,5s (o que estoura o limite do ntfy.sh).
+    function conectar() {
+      const es = new EventSource(`${URL_SALA}/sse?since=10m`);
 
-    peer.on("error", (err) => {
-      statusEl.textContent = "● Erro: " + err.type;
-      statusEl.style.color = "#f75a68";
-      aviso("Erro de rede: " + err.message);
-    });
+      es.onopen = () => setStatus(true);
+      es.onerror = () => setStatus(false); // o EventSource reconecta sozinho
 
-    peer.on("connection", (conn) => {
-      configurarConexao(conn);
-    });
-
-    function copiarMeuCodigo() {
-      navigator.clipboard.writeText(codigoCurto);
-      btnCopiar.textContent = "Copiado: " + codigoCurto;
-      setTimeout(() => { btnCopiar.textContent = "Código: " + codigoCurto; }, 1500);
+      es.onmessage = (e) => {
+        try {
+          const dados = JSON.parse(e.data);
+          if (dados.event !== "message") return;
+          const pacote = JSON.parse(dados.message);
+          adicionarNaTela(pacote.id, pacote.nome, pacote.texto, pacote.uid);
+        } catch (err) {
+          // ignora mensagens que não sejam do nosso formato
+        }
+      };
     }
 
-    function conectarAmigo() {
-      const cod = document.getElementById("codigoAmigo").value.trim().toUpperCase();
-      if (!cod || cod === codigoCurto) return;
-      aviso("Conectando a " + cod + "...");
-      const conn = peer.connect("konyma-chat-" + cod);
-      configurarConexao(conn);
-      document.getElementById("codigoAmigo").value = "";
-    }
-
-    function enviar() {
+    async function enviar() {
       const nome = inputNome.value.trim() || "Anônimo";
       const texto = inputTexto.value.trim();
       if (!texto) return;
@@ -153,18 +107,24 @@
       inputTexto.value = "";
       inputTexto.focus();
 
-      adicionarNaTela(nome, texto, true);
+      const idMsg = Date.now() + "-" + Math.random().toString(36).substring(2, 6);
+      adicionarNaTela(idMsg, nome, texto, meuId);
 
-      conexoes.forEach(conn => {
-        if (conn.open) {
-          conn.send({ nome: nome, texto: texto });
-        }
-      });
+      try {
+        await fetch(URL_SALA, {
+          method: "POST",
+          body: JSON.stringify({ id: idMsg, uid: meuId, nome: nome, texto: texto })
+        });
+      } catch (e) {
+        setStatus(false);
+      }
     }
 
     inputTexto.addEventListener("keydown", (e) => {
       if (e.key === "Enter") enviar();
     });
+
+    conectar();
   </script>
 </body>
 </html>

@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Chat dos Amigos</title>
-  <script src="https://cloudflare.com"></script>
+  <script src="https://jsdelivr.net"></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: #121214; color: #e1e1e6; display: flex; justify-content: center; align-items: center; height: 100vh; }
     .chat-box { width: 100%; max-width: 500px; height: 95vh; background: #202024; border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
     .header { background: #29292e; padding: 15px 20px; font-weight: bold; font-size: 1.1rem; border-bottom: 1px solid #323238; display: flex; justify-content: space-between; align-items: center; }
-    .status { font-size: 0.8rem; color: #fba94c; }
+    .status { font-size: 0.8rem; color: #04d361; }
     #mensagens { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
     .msg { background: #29292e; padding: 10px 14px; border-radius: 8px; max-width: 80%; align-self: flex-start; word-wrap: break-word; }
     .msg.minha { background: #8257e5; color: white; align-self: flex-end; }
@@ -30,7 +30,7 @@
   <div class="chat-box">
     <div class="header">
       <span>Chat dos Amigos</span>
-      <span class="status" id="status">● Conectando...</span>
+      <span class="status" id="status">● Online</span>
     </div>
     
     <div id="mensagens"></div>
@@ -43,18 +43,29 @@
   </div>
 
   <script>
-    const TOPICO = "konyma/chat-dos-amigos/sala1";
     const meuId = sessionStorage.getItem("chat_uid") || Math.random().toString(36).substring(2, 10);
     sessionStorage.setItem("chat_uid", meuId);
 
     const caixa = document.getElementById("mensagens");
     const inputNome = document.getElementById("nome");
     const inputTexto = document.getElementById("texto");
-    const statusEl = document.getElementById("status");
+    const msgsVistas = new Set();
 
     inputNome.value = localStorage.getItem("chat_apelido") || "";
 
-    function adicionarNaTela(nome, texto, idRemetente) {
+    // Conecta a múltiplos relays públicos na porta padrão 443 (HTTPS)
+    const gun = Gun([
+      "https://herokuapp.com",
+      "https://peer.ooo",
+      "https://herokuapp.com"
+    ]);
+
+    const chat = gun.get("konyma-chat-amigos-v1");
+
+    function adicionarNaTela(idMsg, nome, texto, idRemetente) {
+      if (!texto || msgsVistas.has(idMsg)) return;
+      msgsVistas.add(idMsg);
+
       const div = document.createElement("div");
       div.className = "msg" + (idRemetente === meuId ? " minha" : "");
       
@@ -70,36 +81,14 @@
       caixa.scrollTop = caixa.scrollHeight;
     }
 
-    // Usa EMQX na porta 8084 + CDN Cloudflare (cdnjs) que não é bloqueada
-    const client = mqtt.connect("wss://broker.emqx.io:8084/mqtt", {
-      clientId: "user_" + meuId + "_" + Math.floor(Math.random() * 1000),
-      clean: true,
-      connectTimeout: 5000
-    });
-
-    client.on("connect", () => {
-      statusEl.textContent = "● Online";
-      statusEl.style.color = "#04d361";
-      client.subscribe(TOPICO);
-    });
-
-    client.on("reconnect", () => {
-      statusEl.textContent = "● Reconectando...";
-      statusEl.style.color = "#fba94c";
-    });
-
-    client.on("error", (err) => {
-      statusEl.textContent = "● Erro: " + err.message;
-      statusEl.style.color = "#f75a68";
-    });
-
-    client.on("message", (topic, message) => {
-      try {
-        const pacote = JSON.parse(message.toString());
-        if (pacote.uid !== meuId) {
-          adicionarNaTela(pacote.nome, pacote.texto, pacote.uid);
+    // Recebe mensagens em tempo real e mantém histórico
+    chat.map().on((dados, idMsg) => {
+      if (dados && dados.texto) {
+        // Ignora mensagens com mais de 2 horas para não poluir
+        if (Date.now() - dados.hora < 7200000) {
+          adicionarNaTela(idMsg, dados.nome, dados.texto, dados.uid);
         }
-      } catch (e) {}
+      }
     });
 
     function enviar() {
@@ -107,22 +96,19 @@
       const texto = inputTexto.value.trim();
       if (!texto) return;
 
-      if (!client.connected) {
-        alert("Ainda conectando ao servidor, aguarde ficar Online.");
-        return;
-      }
-
       localStorage.setItem("chat_apelido", nome);
       inputTexto.value = "";
       inputTexto.focus();
 
-      adicionarNaTela(nome, texto, meuId);
+      const idMsg = Date.now() + "-" + Math.random().toString(36).substring(2, 6);
+      adicionarNaTela(idMsg, nome, texto, meuId);
 
-      client.publish(TOPICO, JSON.stringify({
+      chat.get(idMsg).put({
         uid: meuId,
         nome: nome,
-        texto: texto
-      }));
+        texto: texto,
+        hora: Date.now()
+      });
     }
 
     inputTexto.addEventListener("keydown", (e) => {

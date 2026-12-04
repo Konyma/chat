@@ -4,20 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Chat dos Amigos</title>
-  <script src="https://cloudflare.com"></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: #121214; color: #e1e1e6; display: flex; justify-content: center; align-items: center; height: 100vh; }
     .chat-box { width: 100%; max-width: 500px; height: 95vh; background: #202024; border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
     .header { background: #29292e; padding: 15px 20px; font-weight: bold; font-size: 1.1rem; border-bottom: 1px solid #323238; display: flex; justify-content: space-between; align-items: center; }
-    .status { font-size: 0.8rem; color: #fba94c; }
-    .conexao-bar { background: #18181b; padding: 10px 15px; display: flex; gap: 6px; border-bottom: 1px solid #323238; font-size: 0.85rem; align-items: center; }
-    .conexao-bar input { flex: 1; padding: 8px 10px; font-size: 0.85rem; min-width: 0; }
-    .conexao-bar button { padding: 8px 12px; font-size: 0.85rem; white-space: nowrap; }
+    .status { font-size: 0.8rem; color: #04d361; }
     #mensagens { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
     .msg { background: #29292e; padding: 10px 14px; border-radius: 8px; max-width: 80%; align-self: flex-start; word-wrap: break-word; }
     .msg.minha { background: #8257e5; color: white; align-self: flex-end; }
-    .msg.sistema { background: transparent; color: #a8a8b3; font-size: 0.8rem; align-self: center; text-align: center; }
     .msg .autor { font-size: 0.75rem; font-weight: bold; margin-bottom: 4px; color: #a8a8b3; display: block; }
     .msg.minha .autor { color: #e1e1e6; }
     .controles { padding: 12px; background: #29292e; display: flex; gap: 8px; border-top: 1px solid #323238; }
@@ -34,13 +29,7 @@
   <div class="chat-box">
     <div class="header">
       <span>Chat dos Amigos</span>
-      <span class="status" id="status">● Gerando código...</span>
-    </div>
-
-    <div class="conexao-bar">
-      <button onclick="copiarMeuCodigo()" id="btnCopiar">Gerando...</button>
-      <input type="text" id="codigoAmigo" placeholder="Código do amigo">
-      <button onclick="conectarAmigo()">Conectar</button>
+      <span class="status" id="status">● Conectando...</span>
     </div>
     
     <div id="mensagens"></div>
@@ -53,29 +42,28 @@
   </div>
 
   <script>
+    const CANAL = "konyma_chat_amigos_sala_oficial";
+    const PUB_KEY = "demo";
+    const SUB_KEY = "demo";
+
+    const meuId = sessionStorage.getItem("chat_uid") || Math.random().toString(36).substring(2, 10);
+    sessionStorage.setItem("chat_uid", meuId);
+
     const caixa = document.getElementById("mensagens");
     const inputNome = document.getElementById("nome");
     const inputTexto = document.getElementById("texto");
     const statusEl = document.getElementById("status");
-    const btnCopiar = document.getElementById("btnCopiar");
+    const msgsVistas = new Set();
+    let timetoken = "0";
 
     inputNome.value = localStorage.getItem("chat_apelido") || "";
 
-    const codigoCurto = Math.random().toString(36).substring(2, 7).toUpperCase();
-    const peer = new Peer("konyma-chat-" + codigoCurto);
-    const conexoes = [];
+    function adicionarNaTela(idMsg, nome, texto, idRemetente) {
+      if (!texto || msgsVistas.has(idMsg)) return;
+      msgsVistas.add(idMsg);
 
-    function aviso(texto) {
       const div = document.createElement("div");
-      div.className = "msg sistema";
-      div.textContent = texto;
-      caixa.appendChild(div);
-      caixa.scrollTop = caixa.scrollHeight;
-    }
-
-    function adicionarNaTela(nome, texto, souEu) {
-      const div = document.createElement("div");
-      div.className = "msg" + (souEu ? " minha" : "");
+      div.className = "msg" + (idRemetente === meuId ? " minha" : "");
       
       const spanAutor = document.createElement("span");
       spanAutor.className = "autor";
@@ -89,51 +77,37 @@
       caixa.scrollTop = caixa.scrollHeight;
     }
 
-    function configurarConexao(conn) {
-      conexoes.push(conn);
-      conn.on("open", () => {
-        aviso("Conectado! Podem conversar.");
-      });
-      conn.on("data", (dados) => {
-        adicionarNaTela(dados.nome, dados.texto, false);
-      });
-      conn.on("close", () => {
-        aviso("O amigo desconectou.");
-      });
+    async function escutar() {
+      while (true) {
+        try {
+          const url = `https://pndsn.com{SUB_KEY}/${CANAL}/0?tt=${timetoken}&uuid=${meuId}`;
+          const res = await fetch(url);
+          const json = await res.json();
+
+          statusEl.textContent = "● Online";
+          statusEl.style.color = "#04d361";
+
+          if (json.t && json.t.t) {
+            timetoken = json.t.t;
+          }
+
+          if (json.m && json.m.length > 0) {
+            for (const item of json.m) {
+              const dados = item.d;
+              if (dados && dados.id) {
+                adicionarNaTela(dados.id, dados.nome, dados.texto, dados.uid);
+              }
+            }
+          }
+        } catch (e) {
+          statusEl.textContent = "● Reconectando...";
+          statusEl.style.color = "#fba94c";
+          await new Promise(r => setTimeout(r, 2000));
+        }
+      }
     }
 
-    peer.on("open", () => {
-      statusEl.textContent = "● Online";
-      statusEl.style.color = "#04d361";
-      btnCopiar.textContent = "Seu código: " + codigoCurto;
-    });
-
-    peer.on("error", (err) => {
-      statusEl.textContent = "● Erro: " + err.type;
-      statusEl.style.color = "#f75a68";
-    });
-
-    peer.on("connection", (conn) => {
-      configurarConexao(conn);
-    });
-
-    function copiarMeuCodigo() {
-      navigator.clipboard.writeText(codigoCurto);
-      const original = btnCopiar.textContent;
-      btnCopiar.textContent = "Copiado!";
-      setTimeout(() => { btnCopiar.textContent = original; }, 1500);
-    }
-
-    function conectarAmigo() {
-      const cod = document.getElementById("codigoAmigo").value.trim().toUpperCase();
-      if (!cod || cod === codigoCurto) return;
-      aviso("Conectando a " + cod + "...");
-      const conn = peer.connect("konyma-chat-" + cod);
-      configurarConexao(conn);
-      document.getElementById("codigoAmigo").value = "";
-    }
-
-    function enviar() {
+    async function enviar() {
       const nome = inputNome.value.trim() || "Anônimo";
       const texto = inputTexto.value.trim();
       if (!texto) return;
@@ -142,18 +116,24 @@
       inputTexto.value = "";
       inputTexto.focus();
 
-      adicionarNaTela(nome, texto, true);
+      const idMsg = Date.now() + "-" + Math.random().toString(36).substring(2, 6);
+      adicionarNaTela(idMsg, nome, texto, meuId);
 
-      conexoes.forEach(conn => {
-        if (conn.open) {
-          conn.send({ nome: nome, texto: texto });
-        }
-      });
+      const payload = encodeURIComponent(JSON.stringify({
+        id: idMsg,
+        uid: meuId,
+        nome: nome,
+        texto: texto
+      }));
+
+      await fetch(`https://pndsn.com{PUB_KEY}/${SUB_KEY}/0/${CANAL}/0/${payload}`);
     }
 
     inputTexto.addEventListener("keydown", (e) => {
       if (e.key === "Enter") enviar();
     });
+
+    escutar();
   </script>
 </body>
 </html>

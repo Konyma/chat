@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Chat dos Amigos</title>
-  <script src="https://unpkg.com"></script>
+  <script src="https://cloudflare.com"></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: #121214; color: #e1e1e6; display: flex; justify-content: center; align-items: center; height: 100vh; }
@@ -70,7 +70,12 @@
       caixa.scrollTop = caixa.scrollHeight;
     }
 
-    const client = mqtt.connect("wss://https://hivemq.com");
+    // Usa EMQX na porta 8084 + CDN Cloudflare (cdnjs) que não é bloqueada
+    const client = mqtt.connect("wss://broker.emqx.io:8084/mqtt", {
+      clientId: "user_" + meuId + "_" + Math.floor(Math.random() * 1000),
+      clean: true,
+      connectTimeout: 5000
+    });
 
     client.on("connect", () => {
       statusEl.textContent = "● Online";
@@ -83,8 +88,8 @@
       statusEl.style.color = "#fba94c";
     });
 
-    client.on("error", () => {
-      statusEl.textContent = "● Erro de rede";
+    client.on("error", (err) => {
+      statusEl.textContent = "● Erro: " + err.message;
       statusEl.style.color = "#f75a68";
     });
 
@@ -100,7 +105,12 @@
     function enviar() {
       const nome = inputNome.value.trim() || "Anônimo";
       const texto = inputTexto.value.trim();
-      if (!texto || !client.connected) return;
+      if (!texto) return;
+
+      if (!client.connected) {
+        alert("Ainda conectando ao servidor, aguarde ficar Online.");
+        return;
+      }
 
       localStorage.setItem("chat_apelido", nome);
       inputTexto.value = "";

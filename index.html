@@ -80,7 +80,7 @@
     async function escutar() {
       while (true) {
         try {
-          const url = `https://pndsn.com{SUB_KEY}/${CANAL}/0?tt=${timetoken}&uuid=${meuId}`;
+          const url = "https://pndsn.com" + SUB_KEY + "/" + CANAL + "/0?tt=" + timetoken + "&uuid=" + meuId;
           const res = await fetch(url);
           const json = await res.json();
 
@@ -126,7 +126,7 @@
         texto: texto
       }));
 
-      await fetch(`https://pndsn.com{PUB_KEY}/${SUB_KEY}/0/${CANAL}/0/${payload}`);
+      await fetch("https://pndsn.com" + PUB_KEY + "/" + SUB_KEY + "/0/" + CANAL + "/0/" + payload);
     }
 
     inputTexto.addEventListener("keydown", (e) => {

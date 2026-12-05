@@ -2,17 +2,31 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Chat dos Amigos</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#202024">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Clok">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Clok</title>
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; scrollbar-width: thin; scrollbar-color: #3a3a42 transparent; }
+    html { color-scheme: dark; }
+    button, .item, .rb, .cit { touch-action: manipulation; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-thumb { background: #3a3a42; border-radius: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, .item:focus-visible { outline: 2px solid color-mix(in srgb, var(--ac) 70%, #fff); outline-offset: 2px; }
     [hidden] { display: none !important; }
-    html, body { margin: 0; height: 100%; background: #121214; color: #e1e1e6; }
-    .app { display: flex; height: 100vh; height: 100dvh; max-width: 1100px; margin: 0 auto; background: #202024; }
+    html, body { margin: 0; height: 100%; background: #121214; color: #e1e1e6; overflow: hidden; overscroll-behavior: none; }
+    .app { display: flex; position: fixed; left: 0; right: 0; top: var(--vt, 0px); height: var(--vh, 100dvh); max-width: 1500px; margin: 0 auto; background: #202024; padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
 
     /* ---------- barra lateral ---------- */
-    .side { width: 320px; flex-shrink: 0; background: #1a1a1e; border-right: 1px solid #323238; display: flex; flex-direction: column; }
-    .perfil { padding: 14px; background: #29292e; border-bottom: 1px solid #323238; display: flex; flex-direction: column; gap: 10px; }
+    .side { width: clamp(300px, 28vw, 380px); flex-shrink: 0; background: #1a1a1e; border-right: 1px solid #323238; display: flex; flex-direction: column; }
+    .perfil { padding: calc(14px + env(safe-area-inset-top, 0px)) 14px 14px; background: #29292e; border-bottom: 1px solid #323238; display: flex; flex-direction: column; gap: 10px; }
     .titulo { font-weight: bold; font-size: 1.05rem; display: flex; justify-content: space-between; align-items: center; }
     .status { font-size: 0.75rem; font-weight: normal; color: #fba94c; }
     .codigo { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: #a8a8b3; }
@@ -21,6 +35,7 @@
     .acoes button { flex: 1; padding: 9px 0; }
     #lista { flex: 1; overflow-y: auto; }
     .item { display: flex; gap: 10px; padding: 12px 14px; cursor: pointer; border-bottom: 1px solid #25252a; align-items: center; }
+    .item { transition: background .12s; }
     .item:hover { background: #222227; }
     .item.ativo { background: #2d2d35; }
     .avatar { width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-weight: bold; color: white; }
@@ -38,26 +53,30 @@
     .vazio { margin: auto; text-align: center; color: #7c7c8a; padding: 24px; line-height: 1.6; }
     .vazio b { color: #e1e1e6; font-family: ui-monospace, monospace; letter-spacing: 1px; }
     #conversa { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-    .cab { background: #29292e; padding: 10px 14px; border-bottom: 1px solid #323238; display: flex; align-items: center; gap: 10px; }
+    .cab { background: #29292e; padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px; border-bottom: 1px solid #323238; display: flex; align-items: center; gap: 10px; }
     .cab .info { flex: 1; }
     .cab .nome { font-size: 1rem; }
     .sub { font-size: 0.75rem; color: #8d8d99; }
     .voltar { display: none; background: transparent; padding: 4px 8px; font-size: 1.3rem; }
     #mensagens { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
-    .msg { background: #29292e; padding: 8px 12px; border-radius: 10px; max-width: 80%; align-self: flex-start; word-wrap: break-word; overflow-wrap: anywhere; white-space: pre-wrap; }
-    .msg.minha { background: #8257e5; color: white; align-self: flex-end; }
+    .msg { background: #29292e; padding: 8px 12px; border-radius: 14px 14px 14px 4px; max-width: min(80%, 560px); align-self: flex-start; word-wrap: break-word; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .msg.minha { background: var(--ac); color: white; align-self: flex-end; border-radius: 14px 14px 4px 14px; }
+    .msg a { color: inherit; text-decoration: underline; text-underline-offset: 2px; word-break: break-all; }
+    .msg.emo { font-size: 2.2rem; line-height: 1.2; background: none; padding: 2px 6px; }
+    .msg.emo .hora { font-size: .6rem; }
+    .dia { align-self: center; font-size: .72rem; color: #a8a8b3; background: #26262b; padding: 4px 12px; border-radius: 12px; margin: 8px 0 2px; position: sticky; top: 4px; z-index: 1; }
     .msg.falhou { opacity: 0.6; cursor: pointer; outline: 1px solid #fba94c; }
     .autor { font-size: 0.75rem; font-weight: bold; margin-bottom: 3px; display: block; color: #04d361; }
     .hora { display: block; font-size: 0.65rem; opacity: 0.65; text-align: right; margin-top: 3px; }
     .sys { align-self: center; font-size: 0.75rem; color: #8d8d99; background: #26262b; padding: 4px 10px; border-radius: 10px; }
-    .controles { padding: 12px; background: #29292e; display: flex; gap: 8px; border-top: 1px solid #323238; }
+    .controles { padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); background: #29292e; display: flex; gap: 6px; border-top: 1px solid #323238; }
 
     /* ---------- comuns ---------- */
     input { background: #121214; border: 1px solid #323238; color: white; padding: 10px 12px; border-radius: 8px; outline: none; width: 100%; font-size: 0.95rem; }
-    input:focus { border-color: #8257e5; }
+    input:focus { border-color: var(--ac); }
     #texto { flex: 1; }
-    button { background: #8257e5; color: white; border: none; padding: 0 18px; border-radius: 8px; font-weight: bold; cursor: pointer; min-height: 36px; }
-    button:hover { background: #996dff; }
+    button { background: var(--ac); color: white; border: none; padding: 0 18px; border-radius: 8px; font-weight: bold; cursor: pointer; min-height: 36px; }
+    button:hover { background: color-mix(in srgb, var(--ac) 80%, #fff); }
     button.sec { background: #3a3a42; }
     button.sec:hover { background: #4a4a54; }
     button.mini { padding: 2px 10px; min-height: 24px; font-size: 0.75rem; background: #3a3a42; }
@@ -78,15 +97,79 @@
     #figs img { width: 64px; height: 64px; cursor: pointer; border-radius: 8px; }
     .sf { width: 120px; height: 120px; display: block; cursor: pointer; }
     .msg.fig, .msg.fig.minha { background: none; padding: 0; }
-    #respBar { background: #26262b; padding: 6px 12px; font-size: .8rem; color: #a8a8b3; display: flex; justify-content: space-between; gap: 8px; border-left: 3px solid #8257e5; }
+    #respBar { background: #26262b; padding: 6px 12px; font-size: .8rem; color: #a8a8b3; display: flex; justify-content: space-between; gap: 8px; border-left: 3px solid var(--ac); }
     .cit { background: rgba(0,0,0,.25); border-left: 3px solid #04d361; padding: 4px 8px; border-radius: 6px; font-size: .78rem; margin-bottom: 4px; cursor: pointer; }
-    .rb { float: right; cursor: pointer; opacity: .5; margin-left: 8px; }
-    .im { max-width: 240px; max-height: 300px; border-radius: 8px; display: block; }
+    .rb { float: right; cursor: pointer; opacity: .6; margin: -4px -4px 0 8px; padding: 4px 8px; font-size: 1.05rem; }
+    .im { max-width: min(70vw, 320px); max-height: 360px; border-radius: 8px; display: block; cursor: zoom-in; }
+    #abas { display: flex; gap: 6px; padding: 8px 10px; background: #1a1a1e; border-bottom: 1px solid #323238; }
+    #abas button { flex: 1; min-height: 30px; font-size: .8rem; background: #29292e; color: #a8a8b3; }
+    #abas button.on { background: var(--ac); color: #fff; }
+    .item.grupo { border-left: 3px solid var(--ac); }
+    .cab.grupo { border-bottom: 2px solid var(--ac); }
+    .rowm { display: flex; gap: 6px; align-items: flex-end; align-self: flex-start; max-width: 88%; }
+    .rowm .msg { max-width: 100%; min-width: 0; }
+    .mav { width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: .8rem; font-weight: bold; color: #fff; }
+    .msg.apagada { font-style: italic; opacity: .6; }
+    #recBar { padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px)); background: #29292e; display: flex; gap: 10px; align-items: center; border-top: 1px solid #323238; }
+    #recTempo { flex: 1; color: #ff6b6b; font-variant-numeric: tabular-nums; }
+    #recBar button { min-width: 48px; min-height: 40px; }
+    #mensagens { background: var(--bg, #202024); }
+    .msg { font-size: var(--mfs, 1rem); }
+    #fCfg { max-height: 78vh; overflow-y: auto; }
+    .sw { display: flex; flex-wrap: wrap; gap: 8px; }
+    .sw button { width: 38px; height: 38px; min-height: 38px; padding: 0; border-radius: 50%; border: 2px solid transparent; }
+    .sw.q button { border-radius: 10px; }
+    .sw button.on { border-color: #fff; }
+    .sw button.fsb { width: auto; padding: 0 14px; border-radius: 10px; background: #3a3a42; }
+    .sw button.fsb.on { background: var(--ac); }
+    .chk { font-size: .9rem; display: flex; gap: 8px; align-items: center; color: #e1e1e6; }
+    .chk input { width: auto; }
+    #menuMsg { z-index: 15; } #menuCard { max-width: 300px; gap: 8px; }
+    #menuCard button { padding: 12px 14px; text-align: left; }
+    #menuCard p { padding: 0 2px 6px; border-bottom: 1px solid #3a3a42; overflow-wrap: anywhere; }
+    .rb { font-weight: bold; opacity: .75; }
+    #info { z-index: 12; } #infoCard { max-width: 420px; max-height: 90vh; overflow-y: auto; gap: 14px; }
+    .sec-t { font-size: .75rem; color: #8d8d99; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
+    .grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .grade img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; cursor: zoom-in; }
+    .part { display: flex; align-items: center; gap: 10px; font-size: .9rem; }
+    .part .avatar { width: 34px; height: 34px; font-size: .85rem; }
+    #cabAvatar, #cabNome, #cabSub { cursor: pointer; }
+    textarea { background: #121214; border: 1px solid #323238; color: white; padding: 10px 12px; border-radius: 8px; outline: none; width: 100%; font-size: .95rem; resize: vertical; }
+    textarea:focus { border-color: var(--ac); }
+    #lb { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.95); display: flex; flex-direction: column; user-select: none; -webkit-user-select: none; }
+    #lbTop { display: flex; justify-content: space-between; align-items: center; padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px; color: #e1e1e6; position: relative; z-index: 2; }
+    #lbTop button, .lbn { background: rgba(255,255,255,.14); font-size: 1.2rem; min-width: 44px; min-height: 44px; border-radius: 22px; padding: 0; margin-left: 8px; }
+    #lbStage { flex: 1; position: relative; overflow: hidden; touch-action: none; cursor: zoom-in; }
+    #lbImg { position: absolute; left: 50%; top: 50%; max-width: none; transform-origin: center; will-change: transform; pointer-events: none; }
+    .lbn { position: absolute; top: 50%; margin: -22px 10px 0; z-index: 2; }
+    #lbPrev { left: 0; } #lbNext { right: 0; }
     audio { width: 220px; height: 36px; }
     .gravando { background: #e5484d !important; }
     .controles .sec { padding: 0 10px; } #texto { min-width: 0; }
-    .controles .sec.on { background: #8257e5; }
+    .controles .sec.on { background: var(--ac); }
+    #busca { margin: 8px 10px 0; width: calc(100% - 20px); padding: 8px 12px; font-size: .85rem; background: #121214; }
+    #conversa { position: relative; }
+    #descer { position: absolute; right: 14px; bottom: 84px; width: 42px; height: 42px; min-height: 42px; padding: 0; border-radius: 50%; background: #3a3a42; box-shadow: 0 2px 10px rgba(0,0,0,.45); font-size: 1.15rem; z-index: 3; }
+    #descer .nb { position: absolute; top: -6px; right: -4px; background: #04d361; color: #04230f; font-size: .68rem; border-radius: 10px; padding: 1px 6px; }
+    #dropHint { position: absolute; inset: 0; z-index: 5; background: rgba(0,0,0,.6); border: 3px dashed var(--ac); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: bold; pointer-events: none; }
+    @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+    @media (hover: none) { .rb { opacity: .9; } }
     @media (max-width: 700px) {
+      input { font-size: 16px; }
+      .msg { max-width: 86%; }
+      #mensagens { padding: 10px 10px; }
+      .controles { gap: 4px; padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px)); }
+      .controles .sec { padding: 0; min-width: 38px; min-height: 42px; font-size: 1.05rem; }
+      .controles button[type=submit] { font-size: 0; min-width: 46px; min-height: 42px; padding: 0; border-radius: 22px; }
+      .controles button[type=submit]::after { content: "➤"; font-size: 1.15rem; }
+      #texto { min-height: 42px; border-radius: 22px; padding: 10px 14px; }
+      .cab { gap: 8px; padding-left: 8px; }
+      .cab .mini { min-height: 34px; padding: 4px 10px; font-size: .78rem; }
+      .voltar { min-width: 40px; min-height: 40px; }
+      .item { padding: 13px 14px; }
+      #descer { bottom: 76px; }
+      .lbn { display: none; }
       .side { width: 100%; border-right: none; }
       .main { display: none; }
       .app.abrir .side { display: none; }
@@ -100,15 +183,18 @@
   <div class="app" id="app">
     <aside class="side">
       <div class="perfil">
-        <div class="titulo">Chat dos Amigos <span class="status" id="status">● Conectando...</span></div>
+        <div class="titulo">Clok <span class="status" id="status">● Conectando...</span></div>
         <div style="display:flex;gap:8px;align-items:center"><div class="avatar" id="meuAv" title="Trocar foto" style="cursor:pointer"></div><input type="text" id="meuNome" placeholder="Seu apelido" maxlength="20" autocomplete="off"><button class="mini" id="btnConta" type="button">⚙</button></div>
         <input type="file" id="fileAv" accept="image/*" hidden>
         <div class="codigo">Seu código: <b id="meuCodigo"></b> <button class="mini" id="copiarMeu" type="button">Copiar</button></div>
         <div class="acoes">
           <button id="btnNovo" type="button">+ Conversa</button>
           <button id="btnGrupo" type="button">+ Grupo</button>
+          <button id="btnCfg" type="button" class="sec">⚙ Ajustes</button>
         </div>
       </div>
+      <div id="abas"><button type="button" data-f="todas" class="on">Todas</button><button type="button" data-f="dm">Contatos</button><button type="button" data-f="g">👥 Grupos</button></div>
+      <input type="search" id="busca" placeholder="Buscar conversa…" autocomplete="off" maxlength="30">
       <div id="lista"></div>
     </aside>
 
@@ -131,8 +217,10 @@
           <button class="mini" id="btnApagar" type="button">Apagar</button>
         </div>
         <div id="mensagens"></div>
+        <button type="button" id="descer" title="Ir para as mensagens novas" hidden>↓<span class="nb" hidden></span></button>
         <div id="respBar" hidden></div>
         <div id="figs" hidden></div>
+        <div id="recBar" hidden><button class="sec" id="recCancel" type="button" title="Cancelar">🗑</button><span id="recTempo"></span><button class="sec" id="recPausa" type="button" title="Pausar">⏸</button><button id="recEnviar" type="button">➤</button></div>
         <form class="controles" id="formMsg">
           <button class="sec" id="btnFig" type="button">😊</button><button class="sec" id="btnImg" type="button">📎</button><button class="sec" id="btnMic" type="button">🎤</button><button class="sec" id="btnVu" type="button" title="Visualização única">1👁</button><input type="file" id="fileImg" accept="image/*" hidden>
           <input type="text" id="texto" placeholder="Mensagem..." autocomplete="off" maxlength="700">
@@ -156,12 +244,30 @@
         </div>
       </form>
 
+      <form id="fCfg" hidden>
+        <h3>Ajustes</h3>
+        <div class="sec-t">Cor do Clok</div><div class="sw" id="cfAc"></div>
+        <div class="sec-t">Tamanho das mensagens</div><div class="sw" id="cfFs"></div>
+        <div class="sec-t">Plano de fundo das conversas</div><div class="sw q" id="cfBg"></div>
+        <div class="linha-bt" style="justify-content:flex-start"><button type="button" class="sec" id="cfBgImg">📷 Usar uma foto</button><button type="button" class="sec" id="cfBgRm">Remover foto</button></div>
+        <input type="file" id="cfBgFile" accept="image/*" hidden>
+        <div class="sec-t">Sistema</div>
+        <label class="chk"><input type="checkbox" id="cfSom"> Som ao receber mensagem</label>
+        <label class="chk"><input type="checkbox" id="cfTy"> Mostrar que estou digitando</label>
+        <label class="chk"><input type="checkbox" id="cfVisto"> Confirmação de leitura (visto)</label>
+        <div class="linha-bt" style="justify-content:flex-start"><button type="button" class="sec" id="cfNot">🔔 Notificações</button><button type="button" class="sec" id="cfInst">📲 Instalar</button></div>
+        <button type="button" class="sec" id="cfLimpar">🧹 Limpar fotos e áudios guardados</button>
+        <button type="button" class="sec" id="cfConta">👤 Minha conta e backup</button>
+        <div class="linha-bt"><button type="button" data-fechar>Fechar</button></div>
+      </form>
       <form id="fConta" hidden>
         <h3>Conta</h3><p id="cInfo"></p>
+        <input type="text" id="cReal" placeholder="Nome real (opcional, seus contatos veem)" maxlength="30" autocomplete="off">
         <label style="font-size:.85rem"><input type="checkbox" id="cRec" style="width:auto"> Confirmação de leitura (visto)</label>
         <input type="password" id="cSenha" placeholder="Senha (para backup)" autocomplete="off">
         <span class="erro" id="cErro"></span>
         <div class="linha-bt"><button type="button" class="sec" id="cExp">Exportar backup</button><button type="button" class="sec" id="cImp">Importar</button></div>
+        <div class="linha-bt"><button type="button" class="sec" id="cInst">📲 Instalar app</button><button type="button" class="sec" id="cNot">🔔 Notificações</button></div>
         <div class="linha-bt"><button type="button" class="sec" data-fechar>Fechar</button><button type="button" id="cSair">Sair</button></div>
         <input type="file" id="cFile" accept=".json" hidden>
       </form>
@@ -197,10 +303,11 @@
 
   <div class="overlay" id="login" style="z-index:30;background:#121214">
     <form class="card" id="fLogin">
-      <h3>Chat dos Amigos</h3>
+      <h3>Clok</h3>
       <p>Entre ou crie sua conta. O mesmo usuário e senha dão o mesmo código em qualquer aparelho. Se errar algum, abre uma conta nova e vazia.</p>
       <input id="lUser" placeholder="Usuário" maxlength="20" autocomplete="username">
       <input type="password" id="lPass" placeholder="Senha (6+ caracteres)" autocomplete="current-password">
+      <label class="chk"><input type="checkbox" id="lVer"> Mostrar senha</label>
       <span class="erro" id="lErro"></span>
       <div class="linha-bt"><button type="submit">Entrar / Criar conta</button></div>
     </form>
@@ -212,12 +319,32 @@
       <div class="linha-bt"><button id="vuFechar" type="button">Fechar</button></div>
     </div>
   </div>
+  <div class="overlay" id="menuMsg" hidden><div class="card" id="menuCard"></div></div>
+  <div class="overlay" id="info" hidden><div class="card" id="infoCard"></div></div>
+  <input type="file" id="fileGav" accept="image/*" hidden>
+  <div id="lb" hidden>
+    <div id="lbTop"><span id="lbCont"></span><span><button id="lbBaixar" type="button" title="Salvar">⬇</button><button id="lbFechar" type="button" title="Fechar">✕</button></span></div>
+    <div id="lbStage"><img id="lbImg" alt="" draggable="false"></div>
+    <button class="lbn" id="lbPrev" type="button">‹</button><button class="lbn" id="lbNext" type="button">›</button>
+  </div>
   <div id="toast" hidden></div>
 
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script>
     // ============ Configuração ============
     const NS = "chat-amigos-brasil-84729104";   // troque por algo só seu
-    const BASE = "https://ntfy.sh/";
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBHknZWRhQ4S20s7LSbVxM2sPssTaYd8Es",
+      authDomain: "clok-466e2.firebaseapp.com",
+      databaseURL: "https://clok-466e2-default-rtdb.firebaseio.com",
+      projectId: "clok-466e2",
+      storageBucket: "clok-466e2.firebasestorage.app",
+      messagingSenderId: "308313787503",
+      appId: "1:308313787503:web:bca129b94aab05e65a119a"
+    };
+    const JANELA_MS = 3 * 24 * 3600 * 1000;   // o servidor guarda as mensagens por 3 dias (o histórico fica no seu aparelho)
     const ALFA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     const RE_COD = /^[A-HJ-NP-Z2-9]{8}$/;
 
@@ -276,19 +403,23 @@
     }
 
     async function postar(c, o) {
-      const r = await fetch(BASE + (c.tipo === "dm" ? topicoUsuario(c.id) : topicoGrupo(c.id)), { method: "POST", body: JSON.stringify(c.tipo === "dm" ? { ...o, to: c.id } : { ...o, g: c.id, gn: c.nome }) });
-      if (!r.ok) throw new Error("http");
+      await publicar(c.tipo === "dm" ? topicoUsuario(c.id) : topicoGrupo(c.id), c.tipo === "dm" ? { ...o, to: c.id } : { ...o, g: c.id, gn: c.nome });
     }
     async function perfil(c) {
       const k = c.tipo + c.id;
-      if (!S.me.av || S.profEnv[k] === S.me.avv) return;
-      await postar(c, { t: "p", from: S.me.code, fn: nomeAtual(), av: S.me.av });
+      if ((!S.me.av && !S.me.real) || S.profEnv[k] === S.me.avv) return;
+      await postar(c, { t: "p", from: S.me.code, fn: nomeAtual(), av: S.me.av || "", rn: S.me.real || "" });
       S.profEnv[k] = S.me.avv;
     }
     async function despachar(c, m) {
+      if (m.apagada) return;
       m.pend = true; delete m.falhou; agendar();
       try {
         await perfil(c);
+        if (c.tipo === "g" && c.info && c.iv && S.profEnv["gi" + c.id] !== c.iv) {
+          await postar(c, { t: "gi", from: S.me.code, v: c.iv, n: c.nome, d: c.info.desc || "", av: c.info.av || "" });
+          S.profEnv["gi" + c.id] = c.iv;
+        }
         const sid = m.fig || m.img || m.aud;
         if (sid && S.figs[sid] && !S.figEnv[c.tipo + c.id + sid]) {
           const d = S.figs[sid], n = Math.ceil(d.length / 3000);
@@ -296,8 +427,7 @@
           S.figEnv[c.tipo + c.id + sid] = 1;
         }
         const p = pacote(c, m);
-        const r = await fetch(BASE + (c.tipo === "dm" ? topicoUsuario(c.id) : topicoGrupo(c.id)), { method: "POST", body: JSON.stringify(p) });
-        if (!r.ok) throw new Error("http");
+        await publicar(c.tipo === "dm" ? topicoUsuario(c.id) : topicoGrupo(c.id), p);
       } catch (e) { m.falhou = true; }
       m.pend = false;
       if (m.vu && !m.falhou) { delete S.figs[m.img || m.aud]; m.text = ""; }
@@ -310,7 +440,7 @@
 
     function receber(p) {
       if (!p || typeof p !== "object") return;
-      if (["p", "r", "sc", "o"].includes(p.t)) return especial(p);
+      if (["p", "r", "sc", "o", "gi", "del", "ed", "ty"].includes(p.t)) return especial(p);
       const id = String(p.id || "").slice(0, 40);
       const from = String(p.from || "");
       const fn = String(p.fn || "").slice(0, 20) || "Anônimo";
@@ -339,33 +469,70 @@
       if (kk && /^[\w-]{4,40}$/.test(p.sid || "")) { m[kk] = p.sid; if (kk === "aud") m.dur = Math.min(+p.dur || 0, 60); }
       if (p.vu === 1 && !m.sys && !m.fig) m.vu = true;
       if (p.rp && typeof p.rp === "object") m.rep = { i: String(p.rp.i).slice(0, 40), n: String(p.rp.n).slice(0, 20), x: String(p.rp.x).slice(0, 80) };
+      if (digit[key]) delete digit[key][from];
+      if (S.del && S.del[id] === from) limparMsg(m);
       if (inserir(c, m) && from !== S.me.code) {
         if (ativo === key && !document.hidden) recibo();
-        else c.naoLidas++;
+        else { c.naoLidas++; notificar(c, m); if (!m.sys && Date.now() - m.ts < 60000) beep(); }
       }
       agendar();
     }
 
-    // ============ Conexão (uma só, escutando todos os tópicos) ============
-    let es = null;
+    // ============ Conexão (Firebase Realtime Database) ============
+    let fbDb = null, fbPronto = null;
+    const escutas = {};
     function setStatus(on) {
       $("status").textContent = on ? "● Online" : "● Sem conexão";
       $("status").style.color = on ? "#04d361" : "#fba94c";
     }
-    function conectar() {
-      if (es) es.close();
+    function fbIniciar() {
+      if (fbPronto) return fbPronto;
+      fbPronto = (async () => {
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+        if (!firebase.auth().currentUser) await firebase.auth().signInAnonymously();
+        fbDb = firebase.database();
+        fbDb.ref(".info/connected").on("value", (s) => setStatus(s.val() === true));
+      })();
+      fbPronto.catch(() => { fbPronto = null; });
+      return fbPronto;
+    }
+    async function publicar(topico, obj) {
+      await fbIniciar();
+      const envio = fbDb.ref("t/" + topico).push({ d: JSON.stringify(obj), ts: firebase.database.ServerValue.TIMESTAMP });
+      await Promise.race([envio, new Promise((_, rej) => setTimeout(() => rej(new Error("tempo")), 20000))]);
+    }
+    async function limparAntigas(topicos) {
+      try {
+        const corte = Date.now() - JANELA_MS - 3600000;
+        for (const t of topicos) {
+          const snap = await fbDb.ref("t/" + t).orderByChild("ts").endAt(corte).limitToFirst(50).once("value");
+          snap.forEach((x) => { x.ref.remove().catch(() => {}); });
+        }
+      } catch (e) { /* limpeza é só um extra */ }
+    }
+    async function conectar() {
       const topicos = [topicoUsuario(S.me.code)];
       for (const c of Object.values(S.chats)) if (c.tipo === "g") topicos.push(topicoGrupo(c.id));
-      es = new EventSource(`${BASE}${topicos.join(",")}/sse?since=12h`);
-      es.onopen = () => setStatus(true);
-      es.onerror = () => setStatus(false);
-      es.onmessage = (e) => {
-        try {
-          const d = JSON.parse(e.data);
-          if (d.event !== "message") return;
-          receber(JSON.parse(d.message));
-        } catch (err) { /* ignora lixo */ }
-      };
+      try { if (window.ClokAndroid) ClokAndroid.config(JSON.stringify({ code: S.me.code, topics: topicos })); } catch (e) {}
+      try { await fbIniciar(); }
+      catch (e) {
+        setStatus(false);
+        console.error("Firebase:", e);
+        toast("Não consegui conectar ao Firebase" + (e && e.code ? " (" + e.code + ")" : ""));
+        setTimeout(conectar, 8000);
+        return;
+      }
+      const desde = Date.now() - JANELA_MS;
+      for (const t of topicos) {
+        if (escutas[t]) continue;
+        const q = fbDb.ref("t/" + t).orderByChild("ts").startAt(desde);
+        q.on("child_added", (snap) => {
+          try { receber(JSON.parse(snap.val().d)); } catch (err) { /* ignora lixo */ }
+        }, (err) => { console.error("Firebase leitura:", err); setStatus(false); });
+        escutas[t] = q;
+      }
+      for (const t of Object.keys(escutas)) if (!topicos.includes(t)) { escutas[t].off(); delete escutas[t]; }
+      limparAntigas(topicos);
     }
 
     // ============ Render ============
@@ -377,36 +544,41 @@
     const tituloChat = (c) => c.nome || (c.tipo === "g" ? "Grupo " : "Contato ") + fmt(c.id);
 
     function preencherAvatar(e, c) {
-      const av = c.tipo === "dm" && (S.contacts[c.id] || {}).av;
+      const av = c.tipo === "dm" ? (S.contacts[c.id] || {}).av : (c.info || {}).av;
       e.textContent = av ? "" : c.tipo === "g" ? "👥" : tituloChat(c).charAt(0).toUpperCase();
       e.style.background = av ? `url("${av}") center/cover` : corAvatar(c.id);
+      e.style.borderRadius = c.tipo === "g" ? "14px" : "";
     }
 
     function renderLista() {
       const lista = $("lista");
       lista.textContent = "";
-      const itens = Object.entries(S.chats).sort((a, b) => b[1].ultimo - a[1].ultimo);
+      const q = ($("busca").value || "").trim().toLowerCase();
+      const totalNaoLidas = Object.values(S.chats).reduce((n, c) => n + (c.naoLidas || 0), 0);
+      document.title = totalNaoLidas ? `(${totalNaoLidas > 99 ? "99+" : totalNaoLidas}) Clok` : "Clok";
+      const itens = Object.entries(S.chats).filter(([k, c]) => (filtro === "todas" || (filtro === "g") === (c.tipo === "g")) && (!q || tituloChat(c).toLowerCase().includes(q))).sort((a, b) => b[1].ultimo - a[1].ultimo);
       if (!itens.length) {
         const v = el("div", "lista-vazia");
-        v.textContent = "Nenhuma conversa ainda. Use \"+ Conversa\" com o código de um amigo, ou crie/entre em um grupo.";
+        v.textContent = q ? "Nenhuma conversa encontrada para essa busca." : "Nenhuma conversa ainda. Use \"+ Conversa\" com o código de um amigo, ou crie/entre em um grupo.";
         lista.append(v);
         return;
       }
       for (const [key, c] of itens) {
-        const it = el("div", "item" + (key === ativo ? " ativo" : ""));
+        const it = el("div", "item" + (key === ativo ? " ativo" : "") + (c.tipo === "g" ? " grupo" : ""));
         it.onclick = () => abrirChat(key);
 
         const av = el("div", "avatar"); preencherAvatar(av, c);
         const info = el("div", "info");
         const l1 = el("div", "linha1");
-        const nome = el("span", "nome"); nome.textContent = tituloChat(c);
+        const nome = el("span", "nome"); nome.textContent = (c.tipo === "g" ? "👥 " : "") + tituloChat(c);
         const h = el("span", "hora-item"); h.textContent = c.ultimo ? hora(c.ultimo) : "";
         l1.append(nome, h);
 
         const l2 = el("div", "linha2");
         const ult = c.msgs[c.msgs.length - 1];
         const pv = el("span", "previa");
-        if (ult) {
+        const dg = textoDigita(key, c);
+        if (dg) { pv.textContent = dg; pv.style.color = "#04d361"; } else if (ult) {
           if (ult.sys) pv.textContent = `${ult.name} ${ult.text}`;
           else pv.textContent = (ult.from === S.me.code ? "Você: " : (c.tipo === "g" ? ult.name + ": " : "")) + resumo(ult);
         } else pv.textContent = "Sem mensagens";
@@ -419,6 +591,53 @@
       }
     }
 
+    function empilha(caixa, c, m, minha, d) {
+      if (minha || c.tipo !== "g") { caixa.append(d); return; }
+      const w = el("div", "rowm"), a = el("div", "mav"), cv = (S.contacts[m.from] || {}).av;
+      w.dataset.id = m.id;
+      a.textContent = cv ? "" : (m.name || "?").charAt(0).toUpperCase();
+      a.style.background = cv ? `url("${cv}") center/cover` : corAvatar(m.from);
+      w.append(a, d); caixa.append(w);
+    }
+    function limparMsg(m) {
+      const sid = m.img || m.aud; if (sid) delete S.figs[sid];
+      m.apagada = true; m.text = ""; delete m.img; delete m.aud; delete m.fig; delete m.vu; delete m.rep;
+    }
+    function apagarMsg(c, m) {
+      if (!confirm("Apagar esta mensagem para todos?")) return;
+      limparMsg(m);
+      postar(c, { t: "del", from: S.me.code, ids: [m.id] }).catch(() => toast("Apaguei aqui, mas não consegui avisar os outros agora"));
+      agendar(); renderMsgs(false);
+    }
+    function rotuloDia(ts) {
+      const d = new Date(ts), h = new Date(), ontem = new Date(); ontem.setDate(h.getDate() - 1);
+      if (d.toDateString() === h.toDateString()) return "Hoje";
+      if (d.toDateString() === ontem.toDateString()) return "Ontem";
+      return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: d.getFullYear() === h.getFullYear() ? undefined : "numeric" });
+    }
+    function linkar(texto) {
+      const f = document.createDocumentFragment();
+      let ult = 0;
+      for (const mt of String(texto).matchAll(/https?:\/\/[^\s<>"]+/gi)) {
+        let url = mt[0], resto = "";
+        const fim = url.match(/[.,;:!?)\]]+$/); if (fim) { resto = fim[0]; url = url.slice(0, -resto.length); }
+        if (mt.index > ult) f.append(document.createTextNode(texto.slice(ult, mt.index)));
+        const a = el("a"); a.href = url; a.textContent = url; a.target = "_blank"; a.rel = "noopener noreferrer";
+        a.onclick = (ev) => ev.stopPropagation();
+        f.append(a);
+        if (resto) f.append(document.createTextNode(resto));
+        ult = mt.index + mt[0].length;
+      }
+      if (ult < texto.length) f.append(document.createTextNode(texto.slice(ult)));
+      return f;
+    }
+    function soEmoji(t) {
+      t = String(t || "").trim();
+      if (!t || t.length > 24) return false;
+      const sem = t.replace(/[\s\u200d\ufe0f]/gu, "");
+      if (!/^[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}]+$/u.test(sem)) return false;
+      return (t.match(/\p{Extended_Pictographic}|\p{Regional_Indicator}{2}/gu) || []).length <= 3;
+    }
     function renderMsgs(forcar) {
       const c = S.chats[ativo];
       if (!c) return;
@@ -426,7 +645,10 @@
       if (!forcar && [...caixa.querySelectorAll("audio")].some((a) => !a.paused)) return;
       const perto = caixa.scrollHeight - caixa.scrollTop - caixa.clientHeight < 80;
       caixa.textContent = "";
+      let diaAnt = "";
       for (const m of c.msgs) {
+        const dk = new Date(m.ts).toDateString();
+        if (dk !== diaAnt) { diaAnt = dk; const sd = el("div", "dia"); sd.textContent = rotuloDia(m.ts); caixa.append(sd); }
         if (m.sys) {
           const d = el("div", "sys");
           d.textContent = `${m.name} ${m.text}`;
@@ -437,9 +659,17 @@
         const d = el("div", "msg" + (minha ? " minha" : "") + (m.falhou ? " falhou" : ""));
         if (!minha && c.tipo === "g") { const a = el("span", "autor"); a.textContent = m.name; d.append(a); }
         d.dataset.id = m.id;
-        const rb = el("span", "rb"); rb.textContent = "↩"; rb.title = "Responder";
-        rb.onclick = (ev) => { ev.stopPropagation(); responder(m); };
+        if (m.apagada) {
+          d.classList.add("apagada"); d.append(document.createTextNode("🚫 Mensagem apagada"));
+          const t0 = el("span", "hora"); t0.textContent = hora(m.ts); d.append(t0);
+          empilha(caixa, c, m, minha, d); continue;
+        }
+        const rb = el("span", "rb"); rb.textContent = "⋯"; rb.title = "Opções";
+        rb.onclick = (ev) => { ev.stopPropagation(); abrirMenu(c, m); };
         d.append(rb);
+        d.oncontextmenu = (ev) => { ev.preventDefault(); abrirMenu(c, m); };
+        let lp; d.addEventListener("touchstart", () => { lp = setTimeout(() => abrirMenu(c, m), 550); }, { passive: true });
+        for (const ev of ["touchmove", "touchend", "touchcancel"]) d.addEventListener(ev, () => clearTimeout(lp), { passive: true });
         if (m.rep) {
           const q = el("div", "cit"); q.textContent = m.rep.n + ": " + m.rep.x;
           q.onclick = () => { for (const k of caixa.children) if (k.dataset.id === m.rep.i) k.scrollIntoView({ block: "center", behavior: "smooth" }); };
@@ -459,31 +689,52 @@
           d.append(im);
         } else if (m.img) {
           const im = el("img"); im.className = "im";
-          if (S.figs[m.img]) im.src = S.figs[m.img]; else im.alt = "foto indisponível";
+          if (S.figs[m.img]) { im.src = S.figs[m.img]; im.onclick = () => abrirLb(m.img); } else im.alt = "foto indisponível";
           d.append(im);
         } else if (m.aud) {
           if (S.figs[m.aud]) { const a = el("audio"); a.controls = true; a.src = S.figs[m.aud]; d.append(a); }
           else d.append(document.createTextNode("🎤 áudio indisponível"));
-        } else d.append(document.createTextNode(m.text));
+        } else { d.append(linkar(m.text)); if (soEmoji(m.text)) d.classList.add("emo"); }
         const t = el("span", "hora");
         const nv = minha ? (m.seenBy || []).length : 0;
-        const tk = !minha ? "" : m.pend ? " …" : nv ? (c.tipo === "g" ? ` ✓✓ visto por ${nv}` : " ✓✓") : " ✓";
-        t.textContent = hora(m.ts) + (m.falhou ? " · não enviada, toque para reenviar" : tk);
+        const tk = !minha ? "" : m.pend ? " …" : nv ? (c.tipo === "g" ? ` ✓✓ Visto por ${nv}` : " ✓✓ Visto") : " ✓ Enviada";
+        t.textContent = (m.editada ? "editada · " : "") + hora(m.ts) + (m.falhou ? " · não enviada, toque para reenviar" : tk);
         if (nv) t.style.color = "#7fe3ff";
+        if (nv && c.tipo === "g") { t.style.cursor = "pointer"; t.onclick = (ev) => { ev.stopPropagation(); toast("Visto por: " + m.seenBy.map((x) => (c.msgs.find((y) => y.from === x) || {}).name || (S.contacts[x] || {}).name || fmt(x)).join(", ")); }; }
         d.append(t);
         if (m.falhou) d.onclick = () => despachar(c, m);
-        caixa.append(d);
+        empilha(caixa, c, m, minha, d);
       }
       if (forcar || perto) caixa.scrollTop = caixa.scrollHeight;
+      atualizaDescer();
     }
+
+    let novasAbaixo = 0, ultQtd = 0, ultChat = null;
+    function atualizaDescer() {
+      const caixa = $("mensagens"), c = S.chats[ativo];
+      const longe = caixa.scrollHeight - caixa.scrollTop - caixa.clientHeight > 220;
+      const qtd = c ? c.msgs.length : 0;
+      if (ativo !== ultChat) { ultChat = ativo; ultQtd = qtd; novasAbaixo = 0; }
+      if (qtd > ultQtd && longe) novasAbaixo += c.msgs.slice(ultQtd).filter((m) => m.from !== S.me.code && !m.sys).length;
+      ultQtd = qtd;
+      if (!longe) novasAbaixo = 0;
+      const b = $("descer"), nb = b.querySelector(".nb");
+      b.hidden = !longe;
+      nb.hidden = !novasAbaixo; nb.textContent = novasAbaixo;
+    }
+    $("mensagens").addEventListener("scroll", atualizaDescer, { passive: true });
+    $("descer").onclick = () => { const cx = $("mensagens"); cx.scrollTo({ top: cx.scrollHeight, behavior: "smooth" }); };
 
     function renderCabecalho() {
       const c = S.chats[ativo];
       if (!c) return;
       preencherAvatar($("cabAvatar"), c);
       $("cabNome").textContent = tituloChat(c);
-      $("cabSub").textContent = (c.tipo === "g" ? "Grupo · código " : "Código ") + fmt(c.id);
+      const dg = textoDigita(ativo, c);
+      $("cabSub").textContent = dg || ((c.tipo === "g" ? "Grupo · código " : "Código ") + fmt(c.id));
+      $("cabSub").style.color = dg ? "#04d361" : "";
       $("btnCopiarCod").hidden = c.tipo !== "g";
+      $("cabNome").parentNode.parentNode.classList.toggle("grupo", c.tipo === "g");
     }
 
     let pendente = false;
@@ -500,10 +751,14 @@
       });
     }
 
+    const rascunhos = {};
     function abrirChat(key) {
       const c = S.chats[key];
       if (!c) return;
-      ativo = key; resp = null; pintarResp();
+      if (rec) recFim(true);
+      if (ativo && !editando) rascunhos[ativo] = $("texto").value;
+      ativo = key; resp = null; if (editando) { editando = null; $("texto").value = ""; } pintarResp();
+      $("texto").value = rascunhos[key] || "";
       history.pushState({ chat: key }, "");
       c.naoLidas = 0;
       $("vazio").hidden = true;
@@ -518,6 +773,9 @@
     }
 
     function fecharChat() {
+      if (rec) recFim(true);
+      if (ativo && !editando) rascunhos[ativo] = $("texto").value;
+      $("texto").value = "";
       ativo = null;
       $("conversa").hidden = true;
       $("vazio").hidden = false;
@@ -531,7 +789,8 @@
       const c = S.chats[ativo];
       const texto = $("texto").value.trim();
       if (!c || !texto) return;
-      $("texto").value = "";
+      if (editando) { salvarEd(c, texto); return; }
+      $("texto").value = ""; delete rascunhos[ativo];
       const m = novaMsg(texto, false);
       anexa(m); marcaVu(m);
       inserir(c, m);
@@ -574,19 +833,23 @@
 
     // ---- modais ----
     function abrirModal(q) {
-      const M = { dm: "fDm", grp: "fGrp", conta: "fConta", fig: "fFig" };
+      const M = { dm: "fDm", grp: "fGrp", conta: "fConta", fig: "fFig", cfg: "fCfg" };
       $("modal").hidden = false;
       for (const k in M) $(M[k]).hidden = k !== q;
       $("dmErro").textContent = $("gErro").textContent = "";
       const f = { dm: "dmCodigo", grp: "gNome" }[q];
       if (f) $(f).focus();
-      if (q === "conta") { $("cInfo").textContent = `${S.me.user} · ${fmt(S.me.code)}`; $("cRec").checked = !!S.me.recibos; $("cErro").textContent = ""; }
+      if (q === "cfg") pintarCfg();
+      if (q === "conta") { $("cInfo").textContent = `Usuário: ${S.me.user} · Código: ${fmt(S.me.code)}`; $("cReal").value = S.me.real || ""; $("cRec").checked = !!S.me.recibos; $("cErro").textContent = ""; }
     }
     function fecharModal() { $("modal").hidden = true; }
     $("btnNovo").onclick = () => abrirModal("dm");
     $("btnGrupo").onclick = () => abrirModal("grp");
     $("modal").addEventListener("click", (e) => { if (e.target === $("modal") || e.target.hasAttribute("data-fechar")) fecharModal(); });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") fecharModal(); });
+    document.addEventListener("keydown", (e) => {
+      if (!$("lb").hidden) { if (e.key === "Escape") fecharLb(); else if (e.key === "ArrowLeft") lbNav(-1); else if (e.key === "ArrowRight") lbNav(1); else if (e.key === "+") lbZoom(LB.z * 1.3); else if (e.key === "-") lbZoom(LB.z / 1.3); return; }
+      if (e.key === "Escape") { if (!$("menuMsg").hidden) fecharMenu(); else if (!$("info").hidden) fecharInfo(); else fecharModal(); }
+    });
 
     $("fDm").addEventListener("submit", (e) => {
       e.preventDefault();
@@ -655,6 +918,7 @@
 
     function boot() {
       for (const c of Object.values(S.chats)) for (const m of c.msgs) if (m.pend) { m.pend = false; m.falhou = true; }
+      aplicarCfg();
       $("login").hidden = true;
       $("meuNome").value = S.me.name;
       $("meuCodigo").textContent = $("meuCodigo2").textContent = fmt(S.me.code);
@@ -674,6 +938,7 @@
     });
     $("cSair").onclick = () => {
       if (!confirm("Sair e apagar os dados deste aparelho? Faça um backup antes se quiser guardá-los.")) return;
+      try { if (window.ClokAndroid) ClokAndroid.config(""); } catch (e) {}
       try { localStorage.removeItem(CHAVE); localStorage.removeItem("chat_conta"); } catch (e) {}
       location.reload();
     };
@@ -693,7 +958,7 @@
       const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, k, new TextEncoder().encode(JSON.stringify(S)));
       const a = el("a");
       a.href = URL.createObjectURL(new Blob([JSON.stringify({ iv: b64(iv), d: b64(new Uint8Array(ct)) })], { type: "application/json" }));
-      a.download = "chat-amigos-backup.json"; a.click();
+      a.download = "clok-backup.json"; a.click();
     };
     let impKey = null;
     $("cImp").onclick = async () => { impKey = await chaveBackup(); if (impKey) $("cFile").click(); };
@@ -808,7 +1073,33 @@
       const k = p.to ? (p.to === S.me.code ? "dm:" + p.from : null) : (S.chats["g:" + p.g] ? "g:" + p.g : null);
       if (!k) return;
       if (p.t === "p") {
-        if (typeof p.av === "string" && p.av.length < 4000 && OKIMG.test(p.av)) S.contacts[p.from] = { av: p.av, name: String(p.fn || "").slice(0, 20) };
+        {
+          const o = S.contacts[p.from] || {};
+          const av = typeof p.av === "string" && p.av.length < 4000 && OKIMG.test(p.av) ? p.av : o.av;
+          S.contacts[p.from] = { av, name: String(p.fn || "").slice(0, 20), real: String(p.rn || "").slice(0, 30) };
+        }
+      } else if (p.t === "gi") {
+        const c = S.chats[k], v = +p.v;
+        if (!c || c.tipo !== "g" || !(v > (c.iv || 0))) return;
+        c.iv = v;
+        const n = String(p.n || "").slice(0, 24); if (n) c.nome = n;
+        const av = typeof p.av === "string" && p.av.length < 3000 && OKIMG.test(p.av) ? p.av : (c.info || {}).av;
+        c.info = { desc: String(p.d || "").slice(0, 200), av };
+      } else if (p.t === "ty") {
+        if (Math.abs(Date.now() - (+p.ts || 0)) > 15000) return;
+        (digit[k] = digit[k] || {})[p.from] = { n: String(p.fn || "").slice(0, 20) || "Alguém", a: p.a === 1, t: Date.now() };
+        setTimeout(agendar, 8200);
+      } else if (p.t === "ed") {
+        const c = S.chats[k], ets = +p.ets || 0, x = String(p.x || "").slice(0, 700);
+        const m = c && x ? c.msgs.find((y) => y.id === String(p.id) && y.from === p.from) : null;
+        if (!m || m.apagada || m.img || m.aud || m.fig || m.vu || ets <= (m.ets || 0)) return;
+        m.text = x; m.editada = true; m.ets = ets;
+      } else if (p.t === "del") {
+        const c = S.chats[k];
+        if (!c || !Array.isArray(p.ids)) return;
+        S.del = S.del || {};
+        for (const id of p.ids.slice(0, 50)) { S.del[String(id).slice(0, 40)] = p.from; }
+        for (const m of c.msgs) if (m.from === p.from && S.del[m.id] === p.from && !m.apagada) limparMsg(m);
       } else if (p.t === "o") {
         const c = S.chats[k];
         if (c && Array.isArray(p.ids)) for (const m of c.msgs) if (m.from === S.me.code && p.ids.includes(m.id)) m.aberta = true;
@@ -834,20 +1125,21 @@
     const OKAUD = /^data:audio\/(webm|ogg|mp4|mpeg|aac|x-m4a)(;codecs=[\w.,-]+)?;base64,[A-Za-z0-9+\/=]+$/;
     // Cada conversa aberta ganha uma entrada no histórico; o botão voltar fecha a conversa em vez do site
     function sairChat() { if (history.state && history.state.chat) history.back(); else fecharChat(); }
-    window.addEventListener("popstate", () => { if (ativo) fecharChat(); });
+    window.addEventListener("popstate", () => { if (!$("lb").hidden) { $("lb").hidden = true; return; } if (!$("info").hidden) { $("info").hidden = true; return; } if (ativo) fecharChat(); });
 
-    const resumo = (m) => m.vu ? "👁 Visualização única" : m.fig ? "🖼 Figurinha" : m.img ? "📷 Foto" : m.aud ? "🎤 Mensagem de voz" : m.text;
+    const resumo = (m) => m.apagada ? "🚫 Mensagem apagada" : m.vu ? "👁 Visualização única" : m.fig ? "🖼 Figurinha" : m.img ? "📷 Foto" : m.aud ? "🎤 Mensagem de voz" : m.text;
     let resp = null;
+    let editando = null;
     function pintarResp() {
-      const b = $("respBar"); b.hidden = !resp;
-      if (!resp) return;
+      const b = $("respBar"); b.hidden = !resp && !editando;
+      if (!resp && !editando) return;
       b.textContent = "";
-      const t = el("span"); t.textContent = "↩ " + resp.name + ": " + resumo(resp).slice(0, 60);
+      const t = el("span"); t.textContent = editando ? "✎ Editando mensagem" : "↩ " + resp.name + ": " + resumo(resp).slice(0, 60);
       const x = el("span"); x.textContent = "✕"; x.style.cursor = "pointer";
-      x.onclick = () => { resp = null; pintarResp(); };
+      x.onclick = () => { resp = null; if (editando) { editando = null; $("texto").value = ""; } pintarResp(); };
       b.append(t, x);
     }
-    function responder(m) { resp = m; pintarResp(); $("texto").focus(); }
+    function responder(m) { if (editando) { editando = null; $("texto").value = ""; } resp = m; pintarResp(); $("texto").focus(); }
     function anexa(m) {
       if (!resp) return;
       m.rep = { i: resp.id, n: resp.name, x: resumo(resp).slice(0, 80) };
@@ -863,11 +1155,11 @@
       anexa(m); marcaVu(m); inserir(c, m); despachar(c, m); renderMsgs(true);
     }
     function redim(i) {
-      for (let mx = 320; mx >= 160; mx -= 80) {
+      for (let mx = 640; mx >= 240; mx -= 100) {
         const r = Math.min(1, mx / Math.max(i.width, i.height)), c = el("canvas");
         c.width = Math.round(i.width * r); c.height = Math.round(i.height * r);
         const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(i, 0, 0, c.width, c.height);
-        for (let q = 0.7; q > 0.3; q -= 0.1) { const d = c.toDataURL("image/jpeg", q); if (d.length <= 15000) return d; }
+        for (let q = 0.82; q > 0.35; q -= 0.07) { const d = c.toDataURL("image/jpeg", q); if (d.length <= 24000) return d; }
       }
       return null;
     }
@@ -881,26 +1173,39 @@
       } catch (err) { toast("Não consegui abrir a imagem"); }
     };
 
-    let rec = null, rtm = null;
+let rec = null, recMs = 0, recT0 = 0, recTick = null, recCancel = false;
+    const recTot = () => recMs + (rec && rec.state === "recording" ? Date.now() - recT0 : 0);
+    const recUI = (on) => { $("recBar").hidden = !on; $("formMsg").hidden = on; };
+    function recFmt() { const x = Math.floor(recTot() / 1000); return Math.floor(x / 60) + ":" + String(x % 60).padStart(2, "0") + " / 0:10"; }
+    function recFim(cancelar) { if (!rec || rec.state === "inactive") return; recCancel = cancelar; recMs = recTot(); rec.stop(); }
     $("btnMic").onclick = async () => {
-      if (rec) { rec.stop(); return; }
+      if (rec || !ativo) return;
       try {
         const st = await navigator.mediaDevices.getUserMedia({ audio: true });
         const mt = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"].find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
         const r = new MediaRecorder(st, mt ? { mimeType: mt, audioBitsPerSecond: 12000 } : { audioBitsPerSecond: 12000 });
-        const ps = [], t0 = Date.now();
+        const ps = [];
         r.ondataavailable = (e) => ps.push(e.data);
         r.onstop = () => {
-          st.getTracks().forEach((t) => t.stop()); clearTimeout(rtm); rec = null;
-          $("btnMic").classList.remove("gravando"); $("btnMic").textContent = "🎤";
-          const dur = Math.round((Date.now() - t0) / 1000), fr = new FileReader();
+          st.getTracks().forEach((t) => t.stop()); clearInterval(recTick); rec = null; recUI(false);
+          if (recCancel) return;
+          const dur = Math.round(recMs / 1000);
+          if (dur < 1) { toast("Áudio muito curto"); return; }
+          const fr = new FileReader();
           fr.onload = () => { const d = fr.result; if (d.length > 32000 || !OKAUD.test(d)) toast("Áudio longo demais (máx. ~10s)"); else enviarMidia("aud", d, dur); };
           fr.readAsDataURL(new Blob(ps, { type: r.mimeType }));
         };
-        rec = r; r.start();
-        $("btnMic").classList.add("gravando"); $("btnMic").textContent = "⏹";
-        rtm = setTimeout(() => r.state === "recording" && r.stop(), 10000);
+        recMs = 0; recCancel = false; rec = r; recT0 = Date.now(); r.start();
+        $("recPausa").textContent = "⏸"; $("recTempo").textContent = "● " + recFmt(); recUI(true);
+        recTick = setInterval(() => { if (!rec) return; $("recTempo").textContent = (rec.state === "recording" ? "● " : "⏸ ") + recFmt(); if (rec.state === "recording") digitando(true); if (recTot() >= 10000) recFim(false); }, 200);
       } catch (err) { toast("Sem acesso ao microfone"); }
+    };
+    $("recCancel").onclick = () => recFim(true);
+    $("recEnviar").onclick = () => recFim(false);
+    $("recPausa").onclick = () => {
+      if (!rec) return;
+      if (rec.state === "recording") { recMs += Date.now() - recT0; rec.pause(); $("recPausa").textContent = "▶"; }
+      else if (rec.state === "paused") { recT0 = Date.now(); rec.resume(); $("recPausa").textContent = "⏸"; }
     };
 
     // ============ Visualização única ============
@@ -911,7 +1216,7 @@
       const box = $("vuBox"); box.textContent = "";
       const sid = m.img || m.aud;
       if (sid && !S.figs[sid]) { toast("Ainda carregando, tente de novo em instantes"); return; }
-      if (m.img) { const i = el("img"); i.src = S.figs[sid]; i.style.maxWidth = "100%"; box.append(i); }
+      if (m.img) { const i = el("img"); i.src = S.figs[sid]; i.style.maxWidth = "100%"; i.style.maxHeight = "65vh"; box.append(i); }
       else if (m.aud) { const a = el("audio"); a.controls = true; a.autoplay = true; a.src = S.figs[sid]; box.append(a); }
       else box.textContent = m.text;
       vuAtual = { c, m }; $("vu").hidden = false;
@@ -926,6 +1231,376 @@
       postar(c, { t: "o", from: S.me.code, ids: [m.id] }).catch(() => {});
       agendar();
     };
+
+    // ============ Visualizador de fotos (zoom, arrastar, deslizar) ============
+    const LB = { list: [], i: 0, z: 1, x: 0, y: 0, base: 1 }, ptr = new Map();
+    let pinch0 = null, gest = null, ultTap = null;
+    const lbAplica = () => { $("lbImg").style.transform = `translate(-50%,-50%) translate(${LB.x}px,${LB.y}px) scale(${LB.base * LB.z})`; };
+    function lbLimita() {
+      const im = $("lbImg"), st = $("lbStage");
+      const mx = Math.max(0, (im.naturalWidth * LB.base * LB.z - st.clientWidth) / 2), my = Math.max(0, (im.naturalHeight * LB.base * LB.z - st.clientHeight) / 2);
+      LB.x = Math.min(mx, Math.max(-mx, LB.x)); LB.y = Math.min(my, Math.max(-my, LB.y));
+    }
+    function lbAjusta() {
+      const im = $("lbImg"), st = $("lbStage");
+      if (!im.naturalWidth) return;
+      im.style.width = im.naturalWidth + "px"; im.style.height = im.naturalHeight + "px";
+      LB.base = Math.min(st.clientWidth / im.naturalWidth, st.clientHeight / im.naturalHeight);
+      LB.z = 1; LB.x = LB.y = 0; lbAplica();
+    }
+    function lbZoom(nz, px, py) {
+      const st = $("lbStage"), rc = st.getBoundingClientRect();
+      nz = Math.min(6, Math.max(1, nz));
+      if (px == null) { px = rc.left + rc.width / 2; py = rc.top + rc.height / 2; }
+      const r = nz / LB.z, ox = px - (rc.left + rc.width / 2), oy = py - (rc.top + rc.height / 2);
+      LB.x = ox - (ox - LB.x) * r; LB.y = oy - (oy - LB.y) * r; LB.z = nz;
+      if (nz === 1) LB.x = LB.y = 0;
+      lbLimita(); lbAplica();
+    }
+    function lbMostra(i) {
+      LB.i = i; const im = $("lbImg");
+      im.onload = lbAjusta; im.src = LB.list[i]; if (im.complete) lbAjusta();
+      $("lbCont").textContent = LB.list.length > 1 ? `${i + 1} / ${LB.list.length}` : "";
+      $("lbPrev").hidden = i === 0; $("lbNext").hidden = i === LB.list.length - 1;
+    }
+    const lbNav = (d) => { const n = LB.i + d; if (n >= 0 && n < LB.list.length) lbMostra(n); };
+    function abrirLb(sid) {
+      const c = S.chats[ativo]; if (!c) return;
+      const ms = c.msgs.filter((m) => m.img && !m.vu && S.figs[m.img]);
+      LB.list = ms.map((m) => S.figs[m.img]);
+      const i = ms.findIndex((m) => m.img === sid); if (i < 0) return;
+      history.pushState({ lb: 1 }, "");
+      $("lb").hidden = false; lbMostra(i);
+    }
+    function fecharLb() { if ($("lb").hidden) return; if (history.state && history.state.lb) history.back(); else $("lb").hidden = true; }
+    $("lbFechar").onclick = fecharLb;
+    $("lbPrev").onclick = () => lbNav(-1); $("lbNext").onclick = () => lbNav(1);
+    $("lbBaixar").onclick = () => { const a = el("a"); a.href = LB.list[LB.i]; a.download = "foto-" + Date.now() + ".jpg"; document.body.append(a); a.click(); a.remove(); };
+    window.addEventListener("resize", () => { if (!$("lb").hidden) lbAjusta(); });
+    const lbDist = () => { const [a, b] = [...ptr.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+    const stg = $("lbStage");
+    stg.addEventListener("wheel", (e) => { e.preventDefault(); lbZoom(LB.z * (e.deltaY < 0 ? 1.2 : 1 / 1.2), e.clientX, e.clientY); }, { passive: false });
+    stg.addEventListener("pointerdown", (e) => {
+      stg.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (ptr.size === 1) gest = { sx: e.clientX, sy: e.clientY, mov: 0, multi: false };
+      else if (gest) { gest.multi = true; pinch0 = { d: lbDist(), z: LB.z }; }
+    });
+    stg.addEventListener("pointermove", (e) => {
+      const p = ptr.get(e.pointerId); if (!p || !gest) return;
+      const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+      gest.mov += Math.abs(dx) + Math.abs(dy);
+      if (ptr.size === 2 && pinch0) { const [a, b] = [...ptr.values()]; lbZoom(pinch0.z * lbDist() / pinch0.d, (a.x + b.x) / 2, (a.y + b.y) / 2); }
+      else if (ptr.size === 1 && LB.z > 1) { LB.x += dx; LB.y += dy; lbLimita(); lbAplica(); }
+    });
+    const lbFimPtr = (e) => {
+      if (!ptr.delete(e.pointerId)) return;
+      if (ptr.size < 2) pinch0 = null;
+      if (ptr.size || !gest) return;
+      const g = gest; gest = null;
+      if (g.multi || e.type === "pointercancel") return;
+      const dx = e.clientX - g.sx, dy = e.clientY - g.sy;
+      if (LB.z <= 1.02) {
+        if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) { lbNav(dx < 0 ? 1 : -1); return; }
+        if (dy > 110 && dy > Math.abs(dx)) { fecharLb(); return; }
+      }
+      if (g.mov < 12) {
+        const t = Date.now();
+        if (ultTap && t - ultTap < 320) { lbZoom(LB.z > 1.05 ? 1 : 2.5, e.clientX, e.clientY); ultTap = null; } else ultTap = t;
+      }
+    };
+    stg.addEventListener("pointerup", lbFimPtr); stg.addEventListener("pointercancel", lbFimPtr);
+
+    // ============ Informações do grupo / contato ============
+    let infoAv = null, infoTmp = null;
+    function abrirInfo() { if (!ativo) return; infoAv = infoTmp = null; history.pushState({ info: 1 }, ""); $("info").hidden = false; renderInfo(false); }
+    function fecharInfo() { if ($("info").hidden) return; if (history.state && history.state.info) history.back(); else $("info").hidden = true; }
+    $("info").addEventListener("click", (e) => { if (e.target === $("info")) fecharInfo(); });
+    $("cabAvatar").onclick = $("cabNome").parentNode.onclick = abrirInfo;
+    function renderInfo(ed) {
+      const c = S.chats[ativo]; if (!c) return;
+      const g = c.tipo === "g", b = $("infoCard"); b.textContent = "";
+      const T = (t, cls, tag) => { const e = el(tag || "div", cls); e.textContent = t; return e; };
+      const btn = (t, cls, fn) => { const e = T(t, cls, "button"); e.type = "button"; e.onclick = fn; return e; };
+      const av = el("div", "avatar"); av.style.cssText = "width:110px;height:110px;font-size:2.6rem;align-self:center";
+      preencherAvatar(av, c);
+      const src = g ? (c.info || {}).av : (S.contacts[c.id] || {}).av;
+      if (ed) {
+        if (infoAv) { av.textContent = ""; av.style.background = `url("${infoAv}") center/cover`; }
+        av.style.cursor = "pointer"; av.title = "Trocar foto"; av.onclick = () => { infoTmp = { n: $("gnEd").value, d: $("gdEd").value }; $("fileGav").click(); };
+      } else if (src) { av.style.cursor = "zoom-in"; av.onclick = () => { LB.list = [src]; history.pushState({ lb: 1 }, ""); $("lb").hidden = false; lbMostra(0); }; }
+      b.append(av);
+      if (ed) {
+        const n = el("input"); n.id = "gnEd"; n.maxLength = 24; n.placeholder = "Nome do grupo"; n.value = infoTmp ? infoTmp.n : c.nome;
+        const d = el("textarea"); d.id = "gdEd"; d.maxLength = 200; d.rows = 3; d.placeholder = "Descrição do grupo"; d.value = infoTmp ? infoTmp.d : (c.info || {}).desc || "";
+        const bt = el("div", "linha-bt");
+        bt.append(btn("Cancelar", "sec", () => { infoAv = infoTmp = null; renderInfo(false); }), btn("Salvar", "", () => salvarInfo(c, n.value.trim().slice(0, 24), d.value.trim().slice(0, 200))));
+        b.append(T("Toque na foto para trocar", "sub"), n, d, bt);
+        return;
+      }
+      const mem = new Map();
+      for (const m of c.msgs) if (m.from !== S.me.code) mem.set(m.from, m.name);
+      const fotos = c.msgs.filter((m) => m.img && !m.vu && S.figs[m.img]);
+      const nAud = c.msgs.filter((m) => m.aud && !m.vu).length, nFig = c.msgs.filter((m) => m.fig).length;
+      const h = T(tituloChat(c), "", "h3"); h.style.cssText = "margin:0;text-align:center;font-size:1.3rem;overflow-wrap:anywhere";
+      const sub = T(g ? `Grupo · ${mem.size + 1} participante(s)` : "Conversa", "sub"); sub.style.textAlign = "center";
+      b.append(h, sub);
+      const rn = g ? "" : (S.contacts[c.id] || {}).real;
+      if (rn && rn.toLowerCase() !== tituloChat(c).toLowerCase()) { const r = T("Nome real: " + rn, ""); r.style.cssText = "text-align:center;font-size:.9rem"; b.append(r); }
+      if (g) {
+        const d = T((c.info || {}).desc || "Sem descrição ainda.", ""); d.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere;font-size:.92rem;" + ((c.info || {}).desc ? "" : "color:#7c7c8a");
+        b.append(T("Descrição", "sec-t"), d, btn("✎ Editar nome, foto e descrição", "sec", () => { infoTmp = infoAv = null; renderInfo(true); }));
+      }
+      const cod = el("div", "codigo"); cod.append("Código: ", T(fmt(c.id), "", "b"), btn("Copiar", "mini", () => copiar(fmt(c.id), "Código copiado")));
+      b.append(cod, T(`Mídia · ${fotos.length}`, "sec-t"));
+      if (fotos.length) {
+        const gr = el("div", "grade");
+        for (const m of fotos.slice().reverse()) { const i = el("img"); i.src = S.figs[m.img]; i.loading = "lazy"; i.onclick = () => abrirLb(m.img); gr.append(i); }
+        b.append(gr);
+      } else b.append(T("Nenhuma foto enviada ainda.", "sub"));
+      if (nAud || nFig) b.append(T([nAud && `🎤 ${nAud} áudio(s)`, nFig && `🖼 ${nFig} figurinha(s)`].filter(Boolean).join("  ·  "), "sub"));
+      if (g) {
+        b.append(T(`Participantes · ${mem.size + 1}`, "sec-t"));
+        const row = (code, nome, ehEu) => {
+          const r = el("div", "part"), a = el("div", "avatar"), cv = ehEu ? S.me.av : (S.contacts[code] || {}).av;
+          a.textContent = cv ? "" : (nome || "?").charAt(0).toUpperCase(); a.style.background = cv ? `url("${cv}") center/cover` : corAvatar(code);
+          r.append(a, T(ehEu ? "Você" : nome || "Anônimo")); return r;
+        };
+        b.append(row(S.me.code, nomeAtual(), true));
+        for (const [code, nome] of mem) b.append(row(code, nome, false));
+      }
+      const del = btn(g ? "Sair do grupo" : "Apagar conversa", "", () => { fecharInfo(); setTimeout(() => $("btnApagar").click(), 150); });
+      del.style.background = "#e5484d";
+      b.append(del, btn("Fechar", "sec", fecharInfo));
+    }
+    function salvarInfo(c, nome, desc) {
+      if (nome) c.nome = nome;
+      c.info = { desc, av: infoAv || (c.info || {}).av }; c.iv = Date.now(); infoAv = infoTmp = null;
+      const m = novaMsg("atualizou as informações do grupo", true);
+      inserir(c, m); despachar(c, m); salvar();
+      renderInfo(false); renderCabecalho(); renderMsgs(true);
+    }
+    $("fileGav").onchange = async (e) => {
+      const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+      try {
+        const i = await lerImg(f);
+        const d = cortar(i, 80, "image/jpeg", 2500) || cortar(i, 64, "image/jpeg", 2500) || cortar(i, 48, "image/jpeg", 2500);
+        if (!d) { toast("Imagem pesada demais"); return; }
+        infoAv = d; renderInfo(true);
+      } catch (err) { toast("Não consegui abrir a imagem"); }
+    };
+
+    // ============ App instalável (PWA) e notificações ============
+
+    // ============ Extras de conforto (PC e celular) ============
+    $("busca").addEventListener("input", renderLista);
+    $("busca").addEventListener("keydown", (e) => { if (e.key === "Escape") { e.target.value = ""; renderLista(); e.target.blur(); } });
+
+    // Esc fecha janelas abertas; sem janela aberta, volta para a lista
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || e.defaultPrevented || !$("login").hidden) return;
+      if (!$("lb").hidden) { fecharLb(); return; }
+      if (!$("menuMsg").hidden) { $("menuMsg").hidden = true; return; }
+      if (!$("vu").hidden) return;
+      if (!$("info").hidden) { fecharInfo(); return; }
+      if (!$("modal").hidden) { fecharModal(); return; }
+      if (editando || resp) { resp = null; if (editando) { editando = null; $("texto").value = ""; } pintarResp(); return; }
+      if (ativo && !rec) sairChat();
+    });
+
+    // Colar (Ctrl+V) ou arrastar uma imagem para dentro da conversa
+    async function imagemDeArquivo(f) {
+      if (!f || !ativo || !/^image\//.test(f.type)) return false;
+      try {
+        const d = redim(await lerImg(f));
+        if (d) enviarMidia("img", d); else toast("Imagem pesada demais");
+      } catch (err) { toast("Não consegui abrir a imagem"); }
+      return true;
+    }
+    document.addEventListener("paste", (e) => {
+      if (!ativo || !$("modal").hidden || !$("login").hidden) return;
+      const f = [...(e.clipboardData ? e.clipboardData.files : [])].find((x) => /^image\//.test(x.type));
+      if (f) { e.preventDefault(); imagemDeArquivo(f); }
+    });
+    let arrasta = 0;
+    const dica = (on) => { let d = $("dropHint"); if (on && !d) { d = el("div"); d.id = "dropHint"; d.textContent = "Solte a imagem para enviar"; $("conversa").append(d); } else if (!on && d) d.remove(); };
+    document.addEventListener("dragenter", (e) => { if (ativo && [...(e.dataTransfer ? e.dataTransfer.types : [])].includes("Files")) { arrasta++; dica(true); } });
+    document.addEventListener("dragleave", () => { arrasta = Math.max(0, arrasta - 1); if (!arrasta) dica(false); });
+    document.addEventListener("dragover", (e) => { if (ativo) e.preventDefault(); });
+    document.addEventListener("drop", (e) => {
+      arrasta = 0; dica(false);
+      if (!ativo) return;
+      e.preventDefault();
+      const f = [...(e.dataTransfer ? e.dataTransfer.files : [])].find((x) => /^image\//.test(x.type));
+      if (f) imagemDeArquivo(f);
+    });
+
+    // Mensagens que falharam há pouco tempo são reenviadas sozinhas quando a internet volta
+    let reenviando = false;
+    async function reenviarFalhas() {
+      if (reenviando || !navigator.onLine || !S || !S.me) return;
+      reenviando = true;
+      try {
+        for (const c of Object.values(S.chats)) for (const m of c.msgs) {
+          if (m.falhou && !m.pend && !m.apagada && m.from === S.me.code && Date.now() - m.ts < 30 * 60 * 1000) {
+            await despachar(c, m);
+            await new Promise((r) => setTimeout(r, 400));
+          }
+        }
+      } catch (err) { /* tenta de novo depois */ } finally { reenviando = false; }
+    }
+    window.addEventListener("online", () => setTimeout(reenviarFalhas, 800));
+    setInterval(reenviarFalhas, 30000);
+
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+    if (window.ClokAndroid || window.clokApp) $("cInst").parentNode.hidden = true;
+    let instEv = null;
+    window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); instEv = e; });
+    $("cInst").onclick = () => {
+      if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) return toast("O app já está instalado");
+      if (instEv) { instEv.prompt(); instEv = null; }
+      else if (/iphone|ipad|ipod/i.test(navigator.userAgent)) toast("iPhone: toque em Compartilhar → Adicionar à Tela de Início");
+      else toast("Use o menu do navegador → Instalar app");
+    };
+    $("cNot").onclick = async () => {
+      if (!("Notification" in window)) return toast("Este aparelho não suporta notificações");
+      const r = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+      toast(r === "granted" ? "Notificações ativadas (com o app aberto ou em segundo plano)" : "Notificações bloqueadas");
+    };
+    function notificar(c, m) {
+      if (!("Notification" in window) || (Notification.permission !== "granted" && !window.clokApp) || m.sys || Date.now() - m.ts > 60000) return;
+      const t = tituloChat(c), corpo = (c.tipo === "g" ? m.name + ": " : "") + resumo(m), o = { body: corpo, icon: "icon-192.png", tag: "c" + c.id };
+      const r = navigator.serviceWorker && navigator.serviceWorker.getRegistration();
+      (r || Promise.resolve(null)).then((reg) => { try { reg ? reg.showNotification(t, o) : Object.assign(new Notification(t, o), { onclick: () => window.clokApp && window.clokApp.mostrar() }); } catch (e) {} });
+    }
+
+    // ============ Ajustes (aparência e sistema) ============
+    const AC = ["#8257e5", "#2f81f7", "#1fa463", "#e5489b", "#e5822f", "#e5484d"];
+    const BG = [["Padrão", "#202024"], ["Preto", "#000"], ["Noite", "linear-gradient(160deg,#0f2027,#203a43,#2c5364)"], ["Roxo", "linear-gradient(160deg,#1a1033,#3b1f6e)"], ["Floresta", "linear-gradient(160deg,#0f2a1d,#1f4d36)"], ["Pôr do sol", "linear-gradient(160deg,#2b1331,#6b2b4d,#b4533c)"]];
+    const FS = [["P", ".88rem"], ["M", "1rem"], ["G", "1.15rem"], ["GG", "1.3rem"]];
+    const cfg = () => (S.cfg = S.cfg || {});
+    const bgImg = () => { try { return localStorage.getItem(CHAVE + "_bg"); } catch (e) { return null; } };
+    function aplicarCfg() {
+      const o = cfg(), r = document.documentElement.style, img = o.bg === "img" ? bgImg() : null;
+      r.setProperty("--ac", o.ac || AC[0]); r.setProperty("--mfs", o.fs || "1rem");
+      r.setProperty("--bg", img ? `linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.35)), url("${img}") center/cover` : (BG.find((b) => b[0] === o.bg) || BG[0])[1]);
+    }
+    function pintarCfg() {
+      const o = cfg(), img = bgImg();
+      const caixa = (id, itens, atual, fn, txt) => {
+        const bx = $(id); bx.textContent = "";
+        for (const [k, v, t] of itens) {
+          const b = el("button", (txt ? "fsb" : "") + (k === atual ? " on" : "")); b.type = "button"; b.title = t || "";
+          if (txt) b.textContent = t; else b.style.background = v;
+          b.onclick = () => { fn(k); salvar(); aplicarCfg(); pintarCfg(); }; bx.append(b);
+        }
+      };
+      caixa("cfAc", AC.map((c) => [c, c, ""]), o.ac || AC[0], (k) => (o.ac = k));
+      caixa("cfFs", FS.map((f) => [f[1], "", f[0]]), o.fs || "1rem", (k) => (o.fs = k), true);
+      const bgs = BG.map((b) => [b[0], b[1], b[0]]); if (img) bgs.push(["img", `url("${img}") center/cover`, "Sua foto"]);
+      caixa("cfBg", bgs, o.bg || "Padrão", (k) => (o.bg = k));
+      $("cfSom").checked = o.som !== false; $("cfTy").checked = o.ty !== false; $("cfVisto").checked = !!S.me.recibos;
+    }
+    $("btnCfg").onclick = () => abrirModal("cfg");
+    $("cfSom").onchange = () => { cfg().som = $("cfSom").checked; salvar(); };
+    $("cfTy").onchange = () => { cfg().ty = $("cfTy").checked; salvar(); };
+    $("cfVisto").onchange = () => { S.me.recibos = $("cfVisto").checked; salvar(); };
+    $("cfNot").onclick = () => $("cNot").onclick();
+    $("cfInst").onclick = () => $("cInst").onclick();
+    $("cfConta").onclick = () => abrirModal("conta");
+    $("cReal").onchange = () => { S.me.real = $("cReal").value.trim().slice(0, 30); S.me.avv = Date.now(); salvar(); };
+    $("lVer").onchange = () => { $("lPass").type = $("lVer").checked ? "text" : "password"; };
+    $("cfBgImg").onclick = () => $("cfBgFile").click();
+    $("cfBgFile").onchange = async (e) => {
+      const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+      try {
+        const i = await lerImg(f), r = Math.min(1, 900 / Math.max(i.width, i.height)), cv = el("canvas");
+        cv.width = Math.round(i.width * r); cv.height = Math.round(i.height * r);
+        cv.getContext("2d").drawImage(i, 0, 0, cv.width, cv.height);
+        localStorage.setItem(CHAVE + "_bg", cv.toDataURL("image/jpeg", 0.7));
+        cfg().bg = "img"; salvar(); aplicarCfg(); pintarCfg();
+      } catch (err) { toast("Não consegui usar essa foto"); }
+    };
+    $("cfBgRm").onclick = () => { try { localStorage.removeItem(CHAVE + "_bg"); } catch (e) {} if (cfg().bg === "img") cfg().bg = "Padrão"; salvar(); aplicarCfg(); pintarCfg(); };
+    $("cfLimpar").onclick = () => {
+      if (!confirm("Apagar as fotos e áudios guardados neste aparelho? Suas figurinhas salvas ficam.")) return;
+      for (const k of Object.keys(S.figs)) if (!S.minhas.includes(k)) delete S.figs[k];
+      salvar(); if (ativo) renderMsgs(true); toast("Pronto, espaço liberado");
+    };
+    function beep() {
+      if (cfg().som === false) return;
+      try {
+        const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain();
+        o.frequency.value = 880; g.gain.value = 0.08; o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + 0.12);
+        setTimeout(() => a.close(), 400);
+      } catch (e) {}
+    }
+
+    // ============ "Digitando..." ============
+    const digit = {};
+    let tyUlt = 0;
+    function textoDigita(key, c) {
+      const ag = Object.values(digit[key] || {}).filter((x) => Date.now() - x.t < 8000);
+      if (!ag.length) return "";
+      const acao = ag.every((x) => x.a) ? "gravando áudio…" : "digitando…";
+      if (c.tipo !== "g") return acao;
+      return (ag.length === 1 ? ag[0].n + " está" : ag.length + " pessoas estão") + " " + acao;
+    }
+    // no máximo um aviso a cada 6s, para não encher o banco com avisos de "digitando"
+    function digitando(audio) {
+      const c = S.chats[ativo];
+      if (!c || cfg().ty === false || Date.now() - tyUlt < 6000) return;
+      tyUlt = Date.now();
+      postar(c, { t: "ty", from: S.me.code, fn: nomeAtual(), ts: Date.now(), a: audio ? 1 : 0 }).catch(() => {});
+    }
+    $("texto").addEventListener("input", () => { if ($("texto").value.trim()) digitando(false); });
+
+    // ============ Menu de opções da mensagem ============
+    const fecharMenu = () => { $("menuMsg").hidden = true; };
+    $("menuMsg").addEventListener("click", (e) => { if (e.target === $("menuMsg")) fecharMenu(); });
+    function abrirMenu(c, m) {
+      if (m.sys || m.apagada) return;
+      const minha = m.from === S.me.code, b = $("menuCard"); b.textContent = "";
+      const pv = el("p"); pv.textContent = (minha ? "Você" : m.name) + ": " + resumo(m).slice(0, 80); b.append(pv);
+      const it = (txt, fn, cor) => {
+        const e = el("button", "sec"); e.type = "button"; e.textContent = txt;
+        if (cor) e.style.background = cor;
+        e.onclick = () => { fecharMenu(); fn(); }; b.append(e);
+      };
+      it("↩ Responder", () => responder(m));
+      if (m.text && !m.vu) it("📋 Copiar texto", () => copiar(m.text, "Texto copiado"));
+      if (minha && m.text && !m.vu && !m.img && !m.aud && !m.fig) it("✎ Editar", () => editar(m));
+      if (minha) it("🗑 Apagar para todos", () => apagarMsg(c, m), "#e5484d");
+      it("Cancelar", () => {});
+      $("menuMsg").hidden = false;
+    }
+    function editar(m) { resp = null; editando = m; $("texto").value = m.text; pintarResp(); $("texto").focus(); }
+    function salvarEd(c, texto) {
+      const m = editando; editando = null; $("texto").value = ""; pintarResp();
+      if (!m || m.apagada || texto === m.text) return;
+      m.text = texto; m.editada = true; m.ets = Date.now();
+      postar(c, { t: "ed", from: S.me.code, id: m.id, x: texto, ets: m.ets }).catch(() => toast("Editei aqui, mas não consegui avisar os outros agora"));
+      agendar(); renderMsgs(false);
+    }
+
+    // ============ Abas, e altura com o teclado aberto ============
+    let filtro = "todas";
+    document.querySelectorAll("#abas button").forEach((b) => (b.onclick = () => {
+      filtro = b.dataset.f;
+      document.querySelectorAll("#abas button").forEach((x) => x.classList.toggle("on", x === b));
+      renderLista();
+    }));
+    (function () {
+      const v = window.visualViewport; if (!v) return;
+      const aj = () => {
+        const r = document.documentElement.style;
+        r.setProperty("--vh", v.height + "px"); r.setProperty("--vt", v.offsetTop + "px");
+        window.scrollTo(0, 0);
+        if (ativo && document.activeElement === $("texto")) { const m = $("mensagens"); m.scrollTop = m.scrollHeight; }
+      };
+      v.addEventListener("resize", aj); v.addEventListener("scroll", aj);
+      $("texto").addEventListener("focus", () => setTimeout(aj, 250));
+      aj();
+    })();
 
     // ============ Início ============
     (function () {

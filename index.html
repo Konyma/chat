@@ -6,124 +6,535 @@
   <title>Chat dos Amigos</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #121214; color: #e1e1e6; display: flex; justify-content: center; align-items: center; height: 100vh; }
-    .chat-box { width: 100%; max-width: 500px; height: 95vh; background: #202024; border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
-    .header { background: #29292e; padding: 15px 20px; font-weight: bold; font-size: 1.1rem; border-bottom: 1px solid #323238; display: flex; justify-content: space-between; align-items: center; }
-    .status { font-size: 0.8rem; color: #04d361; }
-    #mensagens { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
-    .msg { background: #29292e; padding: 10px 14px; border-radius: 8px; max-width: 80%; align-self: flex-start; word-wrap: break-word; }
+    [hidden] { display: none !important; }
+    html, body { margin: 0; height: 100%; background: #121214; color: #e1e1e6; }
+    .app { display: flex; height: 100vh; height: 100dvh; max-width: 1100px; margin: 0 auto; background: #202024; }
+
+    /* ---------- barra lateral ---------- */
+    .side { width: 320px; flex-shrink: 0; background: #1a1a1e; border-right: 1px solid #323238; display: flex; flex-direction: column; }
+    .perfil { padding: 14px; background: #29292e; border-bottom: 1px solid #323238; display: flex; flex-direction: column; gap: 10px; }
+    .titulo { font-weight: bold; font-size: 1.05rem; display: flex; justify-content: space-between; align-items: center; }
+    .status { font-size: 0.75rem; font-weight: normal; color: #fba94c; }
+    .codigo { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: #a8a8b3; }
+    .codigo b { color: #e1e1e6; letter-spacing: 1px; font-family: ui-monospace, monospace; }
+    .acoes { display: flex; gap: 8px; }
+    .acoes button { flex: 1; padding: 9px 0; }
+    #lista { flex: 1; overflow-y: auto; }
+    .item { display: flex; gap: 10px; padding: 12px 14px; cursor: pointer; border-bottom: 1px solid #25252a; align-items: center; }
+    .item:hover { background: #222227; }
+    .item.ativo { background: #2d2d35; }
+    .avatar { width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-weight: bold; color: white; }
+    .info { flex: 1; min-width: 0; }
+    .linha1 { display: flex; justify-content: space-between; gap: 8px; }
+    .nome { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hora-item { font-size: 0.7rem; color: #7c7c8a; flex-shrink: 0; }
+    .linha2 { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-top: 3px; }
+    .previa { font-size: 0.82rem; color: #8d8d99; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .badge { background: #04d361; color: #04230f; font-size: 0.7rem; font-weight: bold; border-radius: 10px; padding: 1px 7px; flex-shrink: 0; }
+    .lista-vazia { padding: 24px 18px; color: #7c7c8a; font-size: 0.9rem; line-height: 1.5; }
+
+    /* ---------- conversa ---------- */
+    .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .vazio { margin: auto; text-align: center; color: #7c7c8a; padding: 24px; line-height: 1.6; }
+    .vazio b { color: #e1e1e6; font-family: ui-monospace, monospace; letter-spacing: 1px; }
+    #conversa { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+    .cab { background: #29292e; padding: 10px 14px; border-bottom: 1px solid #323238; display: flex; align-items: center; gap: 10px; }
+    .cab .info { flex: 1; }
+    .cab .nome { font-size: 1rem; }
+    .sub { font-size: 0.75rem; color: #8d8d99; }
+    .voltar { display: none; background: transparent; padding: 4px 8px; font-size: 1.3rem; }
+    #mensagens { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .msg { background: #29292e; padding: 8px 12px; border-radius: 10px; max-width: 80%; align-self: flex-start; word-wrap: break-word; overflow-wrap: anywhere; white-space: pre-wrap; }
     .msg.minha { background: #8257e5; color: white; align-self: flex-end; }
-    .msg .autor { font-size: 0.75rem; font-weight: bold; margin-bottom: 4px; color: #a8a8b3; display: block; }
-    .msg.minha .autor { color: #e1e1e6; }
+    .msg.falhou { opacity: 0.6; cursor: pointer; outline: 1px solid #fba94c; }
+    .autor { font-size: 0.75rem; font-weight: bold; margin-bottom: 3px; display: block; color: #04d361; }
+    .hora { display: block; font-size: 0.65rem; opacity: 0.65; text-align: right; margin-top: 3px; }
+    .sys { align-self: center; font-size: 0.75rem; color: #8d8d99; background: #26262b; padding: 4px 10px; border-radius: 10px; }
     .controles { padding: 12px; background: #29292e; display: flex; gap: 8px; border-top: 1px solid #323238; }
-    input { background: #121214; border: 1px solid #323238; color: white; padding: 10px 12px; border-radius: 8px; outline: none; }
+
+    /* ---------- comuns ---------- */
+    input { background: #121214; border: 1px solid #323238; color: white; padding: 10px 12px; border-radius: 8px; outline: none; width: 100%; font-size: 0.95rem; }
     input:focus { border-color: #8257e5; }
-    #nome { width: 32%; }
     #texto { flex: 1; }
-    button { background: #8257e5; color: white; border: none; padding: 0 18px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+    button { background: #8257e5; color: white; border: none; padding: 0 18px; border-radius: 8px; font-weight: bold; cursor: pointer; min-height: 36px; }
     button:hover { background: #996dff; }
+    button.sec { background: #3a3a42; }
+    button.sec:hover { background: #4a4a54; }
+    button.mini { padding: 2px 10px; min-height: 24px; font-size: 0.75rem; background: #3a3a42; }
+    .controles button { padding: 0 18px; }
+
+    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
+    .card { background: #29292e; border-radius: 12px; padding: 20px; width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 10px; }
+    .card h3 { margin: 0; }
+    .card p { margin: 0; font-size: 0.85rem; color: #a8a8b3; }
+    .card form { display: flex; flex-direction: column; gap: 8px; }
+    .card hr { border: none; border-top: 1px solid #3a3a42; width: 100%; margin: 6px 0; }
+    .linha-bt { display: flex; gap: 8px; justify-content: flex-end; }
+    .linha-bt button { padding: 8px 16px; }
+    .erro { color: #fba94c; font-size: 0.8rem; min-height: 1em; }
+    #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #3a3a42; padding: 10px 16px; border-radius: 8px; font-size: 0.85rem; z-index: 20; }
+
+    @media (max-width: 700px) {
+      .side { width: 100%; border-right: none; }
+      .main { display: none; }
+      .app.abrir .side { display: none; }
+      .app.abrir .main { display: flex; }
+      .voltar { display: block; }
+    }
   </style>
 </head>
 <body>
 
-  <div class="chat-box">
-    <div class="header">
-      <span>Chat dos Amigos</span>
-      <span class="status" id="status">● Conectando...</span>
-    </div>
+  <div class="app" id="app">
+    <aside class="side">
+      <div class="perfil">
+        <div class="titulo">Chat dos Amigos <span class="status" id="status">● Conectando...</span></div>
+        <input type="text" id="meuNome" placeholder="Seu apelido" maxlength="20" autocomplete="off">
+        <div class="codigo">Seu código: <b id="meuCodigo"></b> <button class="mini" id="copiarMeu" type="button">Copiar</button></div>
+        <div class="acoes">
+          <button id="btnNovo" type="button">+ Conversa</button>
+          <button id="btnGrupo" type="button">+ Grupo</button>
+        </div>
+      </div>
+      <div id="lista"></div>
+    </aside>
 
-    <div id="mensagens"></div>
+    <section class="main">
+      <div class="vazio" id="vazio">
+        Selecione uma conversa ou crie uma nova.<br>
+        Passe este código para seus amigos conversarem com você:<br>
+        <b id="meuCodigo2"></b>
+      </div>
 
-    <div class="controles">
-      <input type="text" id="nome" placeholder="Seu apelido" maxlength="20">
-      <input type="text" id="texto" placeholder="Mensagem...">
-      <button onclick="enviar()">Enviar</button>
+      <div id="conversa" hidden>
+        <div class="cab">
+          <button class="voltar" id="btnVoltar" type="button">←</button>
+          <div class="avatar" id="cabAvatar"></div>
+          <div class="info">
+            <div class="nome" id="cabNome"></div>
+            <div class="sub" id="cabSub"></div>
+          </div>
+          <button class="mini" id="btnCopiarCod" type="button">Copiar código</button>
+          <button class="mini" id="btnApagar" type="button">Apagar</button>
+        </div>
+        <div id="mensagens"></div>
+        <form class="controles" id="formMsg">
+          <input type="text" id="texto" placeholder="Mensagem..." autocomplete="off" maxlength="1000">
+          <button type="submit">Enviar</button>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <div class="overlay" id="modal" hidden>
+    <div class="card">
+      <form id="fDm" hidden>
+        <h3>Nova conversa</h3>
+        <p>Peça o código da pessoa (aparece no topo do chat dela).</p>
+        <input type="text" id="dmCodigo" placeholder="Código (ex: AB12-CD34)" maxlength="12" autocomplete="off">
+        <input type="text" id="dmNome" placeholder="Nome (opcional)" maxlength="20" autocomplete="off">
+        <span class="erro" id="dmErro"></span>
+        <div class="linha-bt">
+          <button type="button" class="sec" data-fechar>Cancelar</button>
+          <button type="submit">Abrir</button>
+        </div>
+      </form>
+
+      <div id="fGrp" hidden style="flex-direction:column;gap:8px">
+        <h3>Grupos</h3>
+        <form id="fCriar">
+          <p>Criar um grupo novo:</p>
+          <input type="text" id="gNome" placeholder="Nome do grupo" maxlength="24" autocomplete="off">
+          <div class="linha-bt"><button type="submit">Criar grupo</button></div>
+        </form>
+        <hr>
+        <form id="fEntrar">
+          <p>Entrar com o código de um grupo:</p>
+          <input type="text" id="gCodigo" placeholder="Código do grupo" maxlength="12" autocomplete="off">
+          <input type="text" id="gNomeLocal" placeholder="Nome (opcional)" maxlength="24" autocomplete="off">
+          <span class="erro" id="gErro"></span>
+          <div class="linha-bt">
+            <button type="button" class="sec" data-fechar>Cancelar</button>
+            <button type="submit">Entrar</button>
+          </div>
+        </form>
+      </div>
     </div>
   </div>
 
+  <div id="toast" hidden></div>
+
   <script>
-    const SALA = "chat-amigos-brasil-84729104";
-    const URL_SALA = `https://ntfy.sh/${SALA}`;
+    // ============ Configuração ============
+    const NS = "chat-amigos-brasil-84729104";   // troque por algo só seu
+    const BASE = "https://ntfy.sh/";
+    const ALFA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const RE_COD = /^[A-HJ-NP-Z2-9]{8}$/;
 
-    const meuId = sessionStorage.getItem("chat_uid") || Math.random().toString(36).substring(2, 10);
-    sessionStorage.setItem("chat_uid", meuId);
+    const $ = (id) => document.getElementById(id);
+    const el = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
 
-    const caixa = document.getElementById("mensagens");
-    const inputNome = document.getElementById("nome");
-    const inputTexto = document.getElementById("texto");
-    const statusEl = document.getElementById("status");
-    const msgsVistas = new Set();
+    function gerarCodigo() {
+      const b = new Uint8Array(8);
+      crypto.getRandomValues(b);
+      return Array.from(b, (x) => ALFA[x % 32]).join("");
+    }
+    const fmt = (c) => c.slice(0, 4) + "-" + c.slice(4);
+    const norm = (s) => s.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const topicoUsuario = (c) => `${NS}-u-${c}`;
+    const topicoGrupo = (c) => `${NS}-g-${c}`;
+    const hora = (ts) => new Date(ts).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
-    inputNome.value = localStorage.getItem("chat_apelido") || "";
+    // ============ Estado (salvo no navegador) ============
+    let S = null;
+    try { S = JSON.parse(localStorage.getItem("chat_v2")); } catch (e) {}
+    if (!S || !S.me || !RE_COD.test(S.me.code)) {
+      let nomeAntigo = "";
+      try { nomeAntigo = localStorage.getItem("chat_apelido") || ""; } catch (e) {}
+      S = { me: { code: gerarCodigo(), name: nomeAntigo }, chats: {}, tomb: {} };
+    }
+    S.chats = S.chats || {};
+    S.tomb = S.tomb || {};
 
-    function adicionarNaTela(idMsg, nome, texto, idRemetente) {
-      if (msgsVistas.has(idMsg)) return;
-      msgsVistas.add(idMsg);
-
-      const div = document.createElement("div");
-      div.className = "msg" + (idRemetente === meuId ? " minha" : "");
-
-      const spanAutor = document.createElement("span");
-      spanAutor.className = "autor";
-      spanAutor.textContent = nome;
-
-      div.appendChild(spanAutor);
-      div.appendChild(document.createTextNode(texto));
-      caixa.appendChild(div);
-      caixa.scrollTop = caixa.scrollHeight;
+    function salvar() {
+      try { localStorage.setItem("chat_v2", JSON.stringify(S)); } catch (e) {}
     }
 
-    function setStatus(online) {
-      statusEl.textContent = online ? "● Online" : "● Sem conexão";
-      statusEl.style.color = online ? "#04d361" : "#fba94c";
+    let ativo = null;
+    const nomeAtual = () => S.me.name.trim() || "Anônimo";
+
+    // ============ Mensagens ============
+    function garantirChat(key, tipo, id, nome) {
+      let c = S.chats[key];
+      if (!c) c = S.chats[key] = { tipo, id, nome: nome || "", msgs: [], naoLidas: 0, ultimo: 0 };
+      return c;
     }
 
-    // Conexão contínua (SSE): recebe as mensagens na hora, sem ficar
-    // fazendo requisição a cada 1,5s (o que estoura o limite do ntfy.sh).
+    function inserir(c, m) {
+      if (c.msgs.some((x) => x.id === m.id)) return false;
+      let i = c.msgs.length;
+      while (i > 0 && c.msgs[i - 1].ts > m.ts) i--;
+      c.msgs.splice(i, 0, m);
+      if (c.msgs.length > 500) c.msgs.shift();
+      c.ultimo = Math.max(c.ultimo, m.ts);
+      return true;
+    }
+
+    function pacote(c, m) {
+      const base = { id: m.id, from: m.from, fn: m.name, x: m.text, ts: m.ts };
+      if (m.sys) base.s = 1;
+      return c.tipo === "dm" ? { ...base, t: "dm", to: c.id } : { ...base, t: "g", g: c.id, gn: c.nome };
+    }
+
+    async function despachar(c, m) {
+      const topico = c.tipo === "dm" ? topicoUsuario(c.id) : topicoGrupo(c.id);
+      try {
+        const r = await fetch(BASE + topico, { method: "POST", body: JSON.stringify(pacote(c, m)) });
+        if (!r.ok) throw new Error("http " + r.status);
+        delete m.falhou;
+      } catch (e) {
+        m.falhou = true;
+      }
+      agendar();
+    }
+
+    function novaMsg(texto, sys) {
+      return { id: Date.now().toString(36) + gerarCodigo().slice(0, 5), from: S.me.code, name: nomeAtual(), text: texto, ts: Date.now(), sys: !!sys };
+    }
+
+    function receber(p) {
+      if (!p || typeof p !== "object") return;
+      const id = String(p.id || "").slice(0, 40);
+      const from = String(p.from || "");
+      const fn = String(p.fn || "").slice(0, 20) || "Anônimo";
+      const x = String(p.x || "").slice(0, 1000);
+      const ts = Number(p.ts) || Date.now();
+      if (!id || !RE_COD.test(from) || !x) return;
+
+      let key, c;
+      if (p.t === "dm") {
+        if (p.to !== S.me.code || from === S.me.code) return;
+        key = "dm:" + from;
+        if (ts <= (S.tomb[key] || 0)) return;
+        c = garantirChat(key, "dm", from, fn);
+        if (fn !== "Anônimo" || !c.nome) c.nome = fn;
+      } else if (p.t === "g") {
+        const g = String(p.g || "");
+        key = "g:" + g;
+        c = S.chats[key];
+        if (!c) return; // só grupos em que eu entrei
+        const gn = String(p.gn || "").slice(0, 24);
+        if (gn && !c.nome) c.nome = gn;
+      } else return;
+
+      const m = { id, from, name: fn, text: x, ts, sys: p.s === 1 };
+      if (inserir(c, m) && from !== S.me.code) {
+        if (ativo === key && !document.hidden) { /* já está vendo */ }
+        else c.naoLidas++;
+      }
+      agendar();
+    }
+
+    // ============ Conexão (uma só, escutando todos os tópicos) ============
+    let es = null;
+    function setStatus(on) {
+      $("status").textContent = on ? "● Online" : "● Sem conexão";
+      $("status").style.color = on ? "#04d361" : "#fba94c";
+    }
     function conectar() {
-      const es = new EventSource(`${URL_SALA}/sse?since=10m`);
-
+      if (es) es.close();
+      const topicos = [topicoUsuario(S.me.code)];
+      for (const c of Object.values(S.chats)) if (c.tipo === "g") topicos.push(topicoGrupo(c.id));
+      es = new EventSource(`${BASE}${topicos.join(",")}/sse?since=12h`);
       es.onopen = () => setStatus(true);
-      es.onerror = () => setStatus(false); // o EventSource reconecta sozinho
-
+      es.onerror = () => setStatus(false);
       es.onmessage = (e) => {
         try {
-          const dados = JSON.parse(e.data);
-          if (dados.event !== "message") return;
-          const pacote = JSON.parse(dados.message);
-          adicionarNaTela(pacote.id, pacote.nome, pacote.texto, pacote.uid);
-        } catch (err) {
-          // ignora mensagens que não sejam do nosso formato
-        }
+          const d = JSON.parse(e.data);
+          if (d.event !== "message") return;
+          receber(JSON.parse(d.message));
+        } catch (err) { /* ignora lixo */ }
       };
     }
 
-    async function enviar() {
-      const nome = inputNome.value.trim() || "Anônimo";
-      const texto = inputTexto.value.trim();
-      if (!texto) return;
+    // ============ Render ============
+    function corAvatar(s) {
+      let h = 0;
+      for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) % 360;
+      return `hsl(${h},45%,40%)`;
+    }
+    const tituloChat = (c) => c.nome || (c.tipo === "g" ? "Grupo " : "Contato ") + fmt(c.id);
 
-      localStorage.setItem("chat_apelido", nome);
-      inputTexto.value = "";
-      inputTexto.focus();
+    function preencherAvatar(e, c) {
+      e.textContent = c.tipo === "g" ? "👥" : tituloChat(c).charAt(0).toUpperCase();
+      e.style.background = corAvatar(c.id);
+    }
 
-      const idMsg = Date.now() + "-" + Math.random().toString(36).substring(2, 6);
-      adicionarNaTela(idMsg, nome, texto, meuId);
+    function renderLista() {
+      const lista = $("lista");
+      lista.textContent = "";
+      const itens = Object.entries(S.chats).sort((a, b) => b[1].ultimo - a[1].ultimo);
+      if (!itens.length) {
+        const v = el("div", "lista-vazia");
+        v.textContent = "Nenhuma conversa ainda. Use \"+ Conversa\" com o código de um amigo, ou crie/entre em um grupo.";
+        lista.append(v);
+        return;
+      }
+      for (const [key, c] of itens) {
+        const it = el("div", "item" + (key === ativo ? " ativo" : ""));
+        it.onclick = () => abrirChat(key);
 
-      try {
-        await fetch(URL_SALA, {
-          method: "POST",
-          body: JSON.stringify({ id: idMsg, uid: meuId, nome: nome, texto: texto })
-        });
-      } catch (e) {
-        setStatus(false);
+        const av = el("div", "avatar"); preencherAvatar(av, c);
+        const info = el("div", "info");
+        const l1 = el("div", "linha1");
+        const nome = el("span", "nome"); nome.textContent = tituloChat(c);
+        const h = el("span", "hora-item"); h.textContent = c.ultimo ? hora(c.ultimo) : "";
+        l1.append(nome, h);
+
+        const l2 = el("div", "linha2");
+        const ult = c.msgs[c.msgs.length - 1];
+        const pv = el("span", "previa");
+        if (ult) {
+          if (ult.sys) pv.textContent = `${ult.name} ${ult.text}`;
+          else pv.textContent = (ult.from === S.me.code ? "Você: " : (c.tipo === "g" ? ult.name + ": " : "")) + ult.text;
+        } else pv.textContent = "Sem mensagens";
+        l2.append(pv);
+        if (c.naoLidas > 0) { const b = el("span", "badge"); b.textContent = c.naoLidas; l2.append(b); }
+
+        info.append(l1, l2);
+        it.append(av, info);
+        lista.append(it);
       }
     }
 
-    inputTexto.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") enviar();
+    function renderMsgs(forcar) {
+      const c = S.chats[ativo];
+      if (!c) return;
+      const caixa = $("mensagens");
+      const perto = caixa.scrollHeight - caixa.scrollTop - caixa.clientHeight < 80;
+      caixa.textContent = "";
+      for (const m of c.msgs) {
+        if (m.sys) {
+          const d = el("div", "sys");
+          d.textContent = `${m.name} ${m.text}`;
+          caixa.append(d);
+          continue;
+        }
+        const minha = m.from === S.me.code;
+        const d = el("div", "msg" + (minha ? " minha" : "") + (m.falhou ? " falhou" : ""));
+        if (!minha && c.tipo === "g") { const a = el("span", "autor"); a.textContent = m.name; d.append(a); }
+        d.append(document.createTextNode(m.text));
+        const t = el("span", "hora");
+        t.textContent = hora(m.ts) + (m.falhou ? " · não enviada, toque para reenviar" : "");
+        d.append(t);
+        if (m.falhou) d.onclick = () => despachar(c, m);
+        caixa.append(d);
+      }
+      if (forcar || perto) caixa.scrollTop = caixa.scrollHeight;
+    }
+
+    function renderCabecalho() {
+      const c = S.chats[ativo];
+      if (!c) return;
+      preencherAvatar($("cabAvatar"), c);
+      $("cabNome").textContent = tituloChat(c);
+      $("cabSub").textContent = (c.tipo === "g" ? "Grupo · código " : "Código ") + fmt(c.id);
+      $("btnCopiarCod").hidden = c.tipo !== "g";
+    }
+
+    let pendente = false;
+    function agendar() {
+      if (pendente) return;
+      pendente = true;
+      requestAnimationFrame(() => {
+        pendente = false;
+        const c = S.chats[ativo];
+        if (c && !document.hidden) c.naoLidas = 0;
+        salvar();
+        renderLista();
+        if (c) { renderCabecalho(); renderMsgs(false); }
+      });
+    }
+
+    function abrirChat(key) {
+      const c = S.chats[key];
+      if (!c) return;
+      ativo = key;
+      c.naoLidas = 0;
+      $("vazio").hidden = true;
+      $("conversa").hidden = false;
+      $("app").classList.add("abrir");
+      renderCabecalho();
+      renderMsgs(true);
+      renderLista();
+      salvar();
+      if (window.innerWidth > 700) $("texto").focus();
+    }
+
+    function fecharChat() {
+      ativo = null;
+      $("conversa").hidden = true;
+      $("vazio").hidden = false;
+      $("app").classList.remove("abrir");
+      renderLista();
+    }
+
+    // ============ Ações ============
+    $("formMsg").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const c = S.chats[ativo];
+      const texto = $("texto").value.trim();
+      if (!c || !texto) return;
+      $("texto").value = "";
+      const m = novaMsg(texto, false);
+      inserir(c, m);
+      despachar(c, m);
+      renderMsgs(true);
+      agendar();
     });
 
+    $("btnVoltar").onclick = fecharChat;
+
+    $("btnApagar").onclick = () => {
+      const c = S.chats[ativo];
+      if (!c) return;
+      if (!confirm(c.tipo === "g" ? "Sair e apagar este grupo deste aparelho?" : "Apagar esta conversa deste aparelho?")) return;
+      const eraGrupo = c.tipo === "g";
+      S.tomb[ativo] = Date.now();
+      delete S.chats[ativo];
+      salvar();
+      fecharChat();
+      if (eraGrupo) conectar();
+    };
+
+    function copiar(texto, aviso) {
+      const ok = () => toast(aviso);
+      if (navigator.clipboard) navigator.clipboard.writeText(texto).then(ok, () => toast(texto));
+      else toast(texto);
+    }
+    let toastT;
+    function toast(t) {
+      const e = $("toast");
+      e.textContent = t; e.hidden = false;
+      clearTimeout(toastT);
+      toastT = setTimeout(() => (e.hidden = true), 2200);
+    }
+
+    $("copiarMeu").onclick = () => copiar(fmt(S.me.code), "Seu código foi copiado");
+    $("btnCopiarCod").onclick = () => { const c = S.chats[ativo]; if (c) copiar(fmt(c.id), "Código do grupo copiado"); };
+
+    $("meuNome").value = S.me.name;
+    $("meuNome").addEventListener("input", () => { S.me.name = $("meuNome").value.slice(0, 20); salvar(); });
+    $("meuCodigo").textContent = $("meuCodigo2").textContent = fmt(S.me.code);
+
+    // ---- modais ----
+    function abrirModal(qual) {
+      $("modal").hidden = false;
+      $("fDm").hidden = qual !== "dm";
+      $("fGrp").hidden = qual !== "grp";
+      $("fGrp").style.display = qual === "grp" ? "flex" : "none";
+      $("dmErro").textContent = $("gErro").textContent = "";
+      (qual === "dm" ? $("dmCodigo") : $("gNome")).focus();
+    }
+    function fecharModal() { $("modal").hidden = true; }
+    $("btnNovo").onclick = () => abrirModal("dm");
+    $("btnGrupo").onclick = () => abrirModal("grp");
+    $("modal").addEventListener("click", (e) => { if (e.target === $("modal") || e.target.hasAttribute("data-fechar")) fecharModal(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") fecharModal(); });
+
+    $("fDm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const cod = norm($("dmCodigo").value);
+      if (!RE_COD.test(cod)) { $("dmErro").textContent = "Código inválido (8 letras/números)."; return; }
+      if (cod === S.me.code) { $("dmErro").textContent = "Esse é o seu próprio código."; return; }
+      const key = "dm:" + cod;
+      const nome = $("dmNome").value.trim().slice(0, 20);
+      const c = garantirChat(key, "dm", cod, nome);
+      if (!c.nome) c.nome = nome;
+      $("dmCodigo").value = $("dmNome").value = "";
+      fecharModal(); salvar(); abrirChat(key);
+    });
+
+    function entrarNoGrupo(cod, nome, criou) {
+      const key = "g:" + cod;
+      const novo = !S.chats[key];
+      const c = garantirChat(key, "g", cod, nome);
+      if (!c.nome) c.nome = nome;
+      delete S.tomb[key];
+      if (novo) {
+        const m = novaMsg(criou ? "criou o grupo" : "entrou no grupo", true);
+        inserir(c, m);
+        despachar(c, m);
+        conectar();
+      }
+      salvar(); abrirChat(key);
+    }
+
+    $("fCriar").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nome = $("gNome").value.trim().slice(0, 24);
+      if (!nome) return;
+      const cod = gerarCodigo();
+      $("gNome").value = "";
+      fecharModal();
+      entrarNoGrupo(cod, nome, true);
+      copiar(fmt(cod), "Grupo criado! Código copiado: " + fmt(cod));
+    });
+
+    $("fEntrar").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const cod = norm($("gCodigo").value);
+      if (!RE_COD.test(cod)) { $("gErro").textContent = "Código inválido (8 letras/números)."; return; }
+      const nome = $("gNomeLocal").value.trim().slice(0, 24);
+      $("gCodigo").value = $("gNomeLocal").value = "";
+      fecharModal();
+      entrarNoGrupo(cod, nome, false);
+    });
+
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) agendar(); });
+
+    // ============ Início ============
+    renderLista();
     conectar();
   </script>
 </body>
